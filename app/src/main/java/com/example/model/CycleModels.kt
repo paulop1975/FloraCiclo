@@ -1,0 +1,168 @@
+package com.example.model
+
+import android.content.res.Resources
+import androidx.annotation.Keep
+import androidx.annotation.StringRes
+import com.example.R
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.IgnoreExtraProperties
+
+@Keep
+@IgnoreExtraProperties
+data class UserAccount(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val displayName: String = "",
+    val email: String? = null,
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class WomanProfile(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val relationshipLabel: String? = null,
+    val avatarColorHex: String = "#E899AE",
+    val averageCycleLength: Long = 28L,
+    val averagePeriodLength: Long = 5L,
+    val lutealPhaseLength: Long = 14L,
+    val notes: String? = null,
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
+) {
+    fun toCreateMap(ownerUid: String): Map<String, Any> {
+        val raw = mapOf<String, Any?>(
+            "userId" to ownerUid,
+            "name" to name.trim(),
+            "relationshipLabel" to relationshipLabel?.trim()?.takeIf { it.isNotEmpty() },
+            "avatarColorHex" to avatarColorHex,
+            "averageCycleLength" to averageCycleLength.coerceIn(18L, 60L),
+            "averagePeriodLength" to averagePeriodLength.coerceIn(1L, 15L),
+            "lutealPhaseLength" to lutealPhaseLength.coerceIn(10L, 18L),
+            "notes" to notes?.trim()?.takeIf { it.isNotEmpty() },
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun toUpdateMap(): Map<String, Any> {
+        return mapOf(
+            "name" to name.trim().take(50),
+            "relationshipLabel" to (relationshipLabel?.trim()?.take(40) ?: ""),
+            "avatarColorHex" to avatarColorHex,
+            "averageCycleLength" to averageCycleLength.coerceIn(18L, 60L),
+            "averagePeriodLength" to averagePeriodLength.coerceIn(1L, 15L),
+            "lutealPhaseLength" to lutealPhaseLength.coerceIn(10L, 18L),
+            "notes" to (notes?.trim()?.take(300) ?: ""),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+}
+
+enum class FlowIntensity(val labelPt: String, @param:StringRes val labelRes: Int) {
+    LIGHT("Leve", R.string.flow_light),
+    MEDIUM("Moderado", R.string.flow_medium),
+    HEAVY("Intenso", R.string.flow_heavy);
+
+    companion object {
+        fun fromRaw(raw: String?): FlowIntensity =
+            entries.firstOrNull { it.name == raw } ?: MEDIUM
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CycleEntry(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val profileId: String = "",
+    val startDateEpochDay: Long = 0L,
+    val endDateEpochDay: Long? = null,
+    val flowIntensity: String = FlowIntensity.MEDIUM.name,
+    val symptoms: List<String> = emptyList(),
+    val notes: String? = null,
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
+) {
+    val flowEnum: FlowIntensity
+        get() = FlowIntensity.fromRaw(flowIntensity)
+
+    fun toCreateMap(ownerUid: String, targetProfileId: String): Map<String, Any> {
+        val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        val clampedEnd = endDateEpochDay?.coerceIn(clampedStart, clampedStart + 20L)
+        val raw = mapOf<String, Any?>(
+            "userId" to ownerUid,
+            "profileId" to targetProfileId,
+            "startDateEpochDay" to clampedStart,
+            "endDateEpochDay" to clampedEnd,
+            "flowIntensity" to flowEnum.name,
+            "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
+            "notes" to notes?.trim()?.takeIf { it.isNotEmpty() }?.take(300),
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun toUpdateMap(): Map<String, Any> {
+        val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        val clampedEnd: Any = endDateEpochDay?.coerceIn(clampedStart, clampedStart + 20L)
+            ?: FieldValue.delete()
+        return mapOf(
+            "startDateEpochDay" to clampedStart,
+            "endDateEpochDay" to clampedEnd,
+            "flowIntensity" to flowEnum.name,
+            "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
+            "notes" to (notes?.trim()?.take(300) ?: ""),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+}
+
+data class SymptomOption(
+    val key: String,
+    @param:StringRes val labelRes: Int,
+    val legacyLabelPt: String
+)
+
+val DefaultSymptomOptions = listOf(
+    SymptomOption("cramps", R.string.symptom_cramps, "Cólicas"),
+    SymptomOption("tenderness", R.string.symptom_tenderness, "Sensibilidade"),
+    SymptomOption("breast_tenderness", R.string.symptom_breast_tenderness, "Sensibilidade mamária"),
+    SymptomOption("headache", R.string.symptom_headache, "Dor de cabeça"),
+    SymptomOption("bloating", R.string.symptom_bloating, "Inchaço"),
+    SymptomOption("fatigue", R.string.symptom_fatigue, "Cansaço"),
+    SymptomOption("mood", R.string.symptom_mood, "Humor sensível"),
+    SymptomOption("energy", R.string.symptom_energy, "Energia alta"),
+    SymptomOption("skin_changes", R.string.symptom_skin_changes, "Alterações na pele"),
+    SymptomOption("concentration", R.string.symptom_concentration, "Dificuldade de concentração"),
+    SymptomOption("appetite", R.string.symptom_appetite, "Alterações no apetite"),
+    SymptomOption("sleep", R.string.symptom_sleep, "Alterações no sono")
+)
+
+fun localizeSymptom(raw: String, resources: Resources): String {
+    val match = DefaultSymptomOptions.firstOrNull {
+        it.key.equals(raw, ignoreCase = true) ||
+            it.legacyLabelPt.equals(raw, ignoreCase = true)
+    }
+    return if (match != null) resources.getString(match.labelRes) else raw
+}
+
+val DefaultSymptoms = DefaultSymptomOptions.map { it.legacyLabelPt }
+
+val ProfilePastelColors = listOf(
+    "#D97B93",
+    "#A685BD",
+    "#6FA088",
+    "#DFA07C",
+    "#8A9CC7",
+    "#C98A9E"
+)

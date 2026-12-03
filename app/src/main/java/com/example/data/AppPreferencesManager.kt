@@ -1,0 +1,72 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.util.Locale
+
+private val Context.appPrefsDataStore by preferencesDataStore(name = "flora_app_prefs")
+
+enum class AppLanguage(val tag: String, val nativeName: String) {
+    PT("pt", "Português"),
+    ES("es", "Español"),
+    FR("fr", "Français"),
+    EN("en", "English"),
+    DE("de", "Deutsch");
+
+    companion object {
+        fun fromTag(tag: String?): AppLanguage? =
+            entries.firstOrNull { it.tag.equals(tag, ignoreCase = true) }
+
+        fun defaultForDevice(): AppLanguage {
+            val deviceLang = Locale.getDefault().language
+            return fromTag(deviceLang) ?: PT
+        }
+    }
+}
+
+enum class AppThemeMode(val key: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromKey(key: String?): AppThemeMode =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: SYSTEM
+    }
+}
+
+data class AppPreferences(
+    val language: AppLanguage = AppLanguage.defaultForDevice(),
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
+)
+
+class AppPreferencesManager(private val context: Context) {
+
+    private val keyLanguage = stringPreferencesKey("app_language")
+    private val keyThemeMode = stringPreferencesKey("app_theme_mode")
+
+    fun observePreferences(): Flow<AppPreferences> {
+        return context.appPrefsDataStore.data.map { prefs ->
+            AppPreferences(
+                language = AppLanguage.fromTag(prefs[keyLanguage]) ?: AppLanguage.defaultForDevice(),
+                themeMode = AppThemeMode.fromKey(prefs[keyThemeMode])
+            )
+        }
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.appPrefsDataStore.edit { prefs ->
+            prefs[keyLanguage] = language.tag
+        }
+    }
+
+    suspend fun setThemeMode(themeMode: AppThemeMode) {
+        context.appPrefsDataStore.edit { prefs ->
+            prefs[keyThemeMode] = themeMode.key
+        }
+    }
+}

@@ -1,0 +1,718 @@
+package com.example.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.R
+import com.example.auth.AuthScreen
+import com.example.auth.PrivacyLockScreen
+import com.example.auth.signOut
+import com.example.data.AppLanguage
+import com.example.data.AppPreferences
+import com.example.data.AppPreferencesManager
+import com.example.data.AppThemeMode
+import com.example.data.CycleRepository
+import com.example.data.PrivacyLockConfig
+import com.example.data.PrivacyLockManager
+import com.example.model.CycleEntry
+import com.example.model.SimpleDate
+import com.example.model.WomanProfile
+import com.example.ui.theme.FloraCicloTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+
+const val ROUTE_TODAY = "today"
+const val ROUTE_CALENDAR = "calendar"
+const val ROUTE_PROFILES = "profiles"
+
+private data class NavDestination(
+    val route: String,
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+private val TopDestinations = listOf(
+    NavDestination(ROUTE_TODAY, R.string.nav_today, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
+    NavDestination(ROUTE_CALENDAR, R.string.nav_calendar, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
+    NavDestination(ROUTE_PROFILES, R.string.nav_profiles, Icons.Filled.Group, Icons.Outlined.Group)
+)
+
+@Composable
+fun FloraCicloApp(auth: FirebaseAuth = Firebase.auth) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefsManager = remember(context) { AppPreferencesManager(context.applicationContext) }
+    val appPreferences by prefsManager.observePreferences()
+        .collectAsStateWithLifecycle(initialValue = AppPreferences())
+
+    val localizedResources = rememberLocalizedResources(context, appPreferences.language)
+    val isDarkTheme = when (appPreferences.themeMode) {
+        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+    }
+
+    CompositionLocalProvider(LocalAppResources provides localizedResources) {
+        FloraCicloTheme(darkTheme = isDarkTheme) {
+            var currentUser by remember { mutableStateOf<FirebaseUser?>(auth.currentUser) }
+
+            DisposableEffect(auth) {
+                val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                    currentUser = firebaseAuth.currentUser
+                }
+                auth.addAuthStateListener(listener)
+                onDispose { auth.removeAuthStateListener(listener) }
+            }
+
+            val user = currentUser
+            if (user == null) {
+                AuthScreen(
+                    currentLanguage = appPreferences.language,
+                    onSelectLanguage = { lang ->
+                        scope.launch { prefsManager.setLanguage(lang) }
+                    },
+                    onAuthSuccess = { currentUser = auth.currentUser }
+                )
+            } else {
+                val uid = user.uid
+                key(uid) {
+                    AuthenticatedSessionGate(
+                        uid = uid,
+                        userDisplayName = user.displayName ?: appString(R.string.default_user_name),
+                        userEmail = user.email,
+                        appPreferences = appPreferences,
+                        onSelectLanguage = { lang ->
+                            scope.launch { prefsManager.setLanguage(lang) }
+                        },
+                        onSelectThemeMode = { mode ->
+                            scope.launch { prefsManager.setThemeMode(mode) }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedSessionGate(
+    uid: String,
+    userDisplayName: String,
+    userEmail: String?,
+    appPreferences: AppPreferences,
+    onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val lockManager = remember(context) { PrivacyLockManager(context.applicationContext) }
+    val lockConfigOrNull by lockManager.observeConfig(uid).collectAsStateWithLifecycle(initialValue = null)
+
+    var isSessionUnlocked by rememberSaveable(uid) { mutableStateOf(false) }
+    var wasInBackground by rememberSaveable(uid) { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, lockConfigOrNull?.isLockEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    if (lockConfigOrNull?.isLockEnabled == true) {
+                        wasInBackground = true
+                    }
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (wasInBackground && lockConfigOrNull?.isLockEnabled == true) {
+                        isSessionUnlocked = false
+                        wasInBackground = false
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val lockConfig = lockConfigOrNull
+    if (lockConfig == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
+        return
+    }
+
+    LaunchedEffect(lockConfig.isLockEnabled) {
+        if (!lockConfig.isLockEnabled) {
+            isSessionUnlocked = true
+        }
+    }
+
+    if (lockConfig.isLockEnabled && !isSessionUnlocked) {
+        PrivacyLockScreen(
+            uid = uid,
+            lockConfig = lockConfig,
+            lockManager = lockManager,
+            onUnlocked = { isSessionUnlocked = true },
+            onSignOutGoogle = { signOut(credentialManager, scope) }
+        )
+    } else {
+        AuthenticatedMainContent(
+            uid = uid,
+            userDisplayName = userDisplayName,
+            userEmail = userEmail,
+            lockConfig = lockConfig,
+            lockManager = lockManager,
+            appPreferences = appPreferences,
+            onSelectLanguage = onSelectLanguage,
+            onSelectThemeMode = onSelectThemeMode,
+            onLockNow = { isSessionUnlocked = false },
+            onSignOut = { signOut(credentialManager, scope) }
+        )
+    }
+}
+
+@Composable
+private fun AuthenticatedMainContent(
+    uid: String,
+    userDisplayName: String,
+    userEmail: String?,
+    lockConfig: PrivacyLockConfig,
+    lockManager: PrivacyLockManager,
+    appPreferences: AppPreferences,
+    onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onLockNow: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val resources = LocalAppResources.current
+    val viewModel: CycleViewModel = viewModel(
+        key = uid,
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                CycleViewModel(CycleRepository(db), uid)
+            }
+        }
+    )
+
+    LaunchedEffect(uid) {
+        viewModel.ensureAccountInitialized(userDisplayName, userEmail)
+    }
+
+    val profilesState by viewModel.profilesState.collectAsStateWithLifecycle()
+    val selectedProfile by viewModel.selectedProfile.collectAsStateWithLifecycle()
+    val cyclesState by viewModel.cyclesState.collectAsStateWithLifecycle()
+    val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
+    val selectedDayEpochDay by viewModel.selectedDayEpochDay.collectAsStateWithLifecycle()
+    val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(statusMessage, resources) {
+        val msg = statusMessage ?: return@LaunchedEffect
+        val resolved = when (msg) {
+            is UiText.Resource -> resources.getString(msg.resId)
+            is UiText.Dynamic -> msg.text
+        }
+        snackbarHostState.showSnackbar(resolved)
+        viewModel.clearStatusMessage()
+    }
+
+    var showProfileEditor by remember { mutableStateOf(false) }
+    var editingProfile by remember { mutableStateOf<WomanProfile?>(null) }
+
+    var showCycleEditor by remember { mutableStateOf(false) }
+    var editingCycle by remember { mutableStateOf<CycleEntry?>(null) }
+    var cycleEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
+
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_TODAY
+
+    val bgBrush = Brush.verticalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.background
+        )
+    )
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(bgBrush)
+    ) {
+        val useNavRail = maxWidth >= 600.dp
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useNavRail) {
+                NavigationRail(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+                        )
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    TopDestinations.forEach { dest ->
+                        val selected = currentRoute == dest.route
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(dest.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = appString(dest.labelRes)
+                                )
+                            },
+                            label = { Text(appString(dest.labelRes)) },
+                            modifier = Modifier.testTag("nav_${dest.route}")
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = if (useNavRail) {
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+                } else {
+                    WindowInsets.safeDrawing
+                },
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                topBar = {
+                    FloraTopHeader(
+                        profiles = (profilesState as? UiState.Success)?.data ?: emptyList(),
+                        selectedProfile = selectedProfile,
+                        isLockEnabled = lockConfig.isLockEnabled,
+                        includeStartInset = !useNavRail,
+                        onSelectProfile = { viewModel.selectProfile(it.id) },
+                        onAddProfileClick = {
+                            editingProfile = null
+                            showProfileEditor = true
+                        },
+                        onLockNow = onLockNow
+                    )
+                },
+                bottomBar = {
+                    if (!useNavRail) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 2.dp,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            TopDestinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        navController.navigate(dest.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = appString(dest.labelRes)
+                                        )
+                                    },
+                                    label = { Text(appString(dest.labelRes)) },
+                                    modifier = Modifier.testTag("nav_${dest.route}")
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = ROUTE_TODAY
+                    ) {
+                        composable(ROUTE_TODAY) {
+                            TodayScreen(
+                                profilesState = profilesState,
+                                selectedProfile = selectedProfile,
+                                cyclesState = cyclesState,
+                                currentLanguage = appPreferences.language,
+                                onCreateProfileClick = {
+                                    editingProfile = null
+                                    showProfileEditor = true
+                                },
+                                onLogPeriodClick = {
+                                    editingCycle = null
+                                    cycleEditorInitialStart = SimpleDate.todayEpochDay()
+                                    showCycleEditor = true
+                                },
+                                onEditCycleClick = { entry ->
+                                    editingCycle = entry
+                                    cycleEditorInitialStart = entry.startDateEpochDay
+                                    showCycleEditor = true
+                                },
+                                onDeleteCycleClick = { entry ->
+                                    selectedProfile?.let { p ->
+                                        viewModel.deleteCycleEntry(p.id, entry.id)
+                                    }
+                                }
+                            )
+                        }
+
+                        composable(ROUTE_CALENDAR) {
+                            CalendarScreen(
+                                selectedProfile = selectedProfile,
+                                cyclesState = cyclesState,
+                                currentMonth = currentMonth,
+                                selectedDayEpochDay = selectedDayEpochDay,
+                                currentLanguage = appPreferences.language,
+                                onSelectDay = { viewModel.selectDay(it) },
+                                onPreviousMonth = { viewModel.previousMonth() },
+                                onNextMonth = { viewModel.nextMonth() },
+                                onJumpToToday = { viewModel.jumpToToday() },
+                                onCreateProfileClick = {
+                                    editingProfile = null
+                                    showProfileEditor = true
+                                },
+                                onLogPeriodForDay = { epochDay ->
+                                    editingCycle = null
+                                    cycleEditorInitialStart = epochDay
+                                    showCycleEditor = true
+                                },
+                                onEditCycleEntry = { entry ->
+                                    editingCycle = entry
+                                    cycleEditorInitialStart = entry.startDateEpochDay
+                                    showCycleEditor = true
+                                }
+                            )
+                        }
+
+                        composable(ROUTE_PROFILES) {
+                            ProfilesScreen(
+                                uid = uid,
+                                userDisplayName = userDisplayName,
+                                userEmail = userEmail,
+                                profilesState = profilesState,
+                                selectedProfileId = selectedProfile?.id,
+                                lockConfig = lockConfig,
+                                lockManager = lockManager,
+                                appPreferences = appPreferences,
+                                onSelectLanguage = onSelectLanguage,
+                                onSelectThemeMode = onSelectThemeMode,
+                                onSelectProfile = { profile ->
+                                    viewModel.selectProfile(profile.id)
+                                    navController.navigate(ROUTE_TODAY) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onAddProfileClick = {
+                                    editingProfile = null
+                                    showProfileEditor = true
+                                },
+                                onEditProfileClick = { profile ->
+                                    editingProfile = profile
+                                    showProfileEditor = true
+                                },
+                                onDeleteProfile = { profile ->
+                                    viewModel.deleteProfile(profile.id)
+                                },
+                                onLockNow = onLockNow,
+                                onSignOut = onSignOut
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showProfileEditor) {
+        ProfileEditorSheet(
+            existingProfile = editingProfile,
+            isSaving = isSaving,
+            onDismiss = { showProfileEditor = false },
+            onSave = { name, relation, colorHex, cycleLen, periodLen, lutealLen, notes ->
+                viewModel.saveProfile(
+                    existingId = editingProfile?.id,
+                    name = name,
+                    relationshipLabel = relation,
+                    avatarColorHex = colorHex,
+                    cycleLength = cycleLen,
+                    periodLength = periodLen,
+                    lutealLength = lutealLen,
+                    notes = notes,
+                    onSuccess = { showProfileEditor = false }
+                )
+            }
+        )
+    }
+
+    val activeProfile = selectedProfile
+    if (showCycleEditor && activeProfile != null) {
+        CycleEditorSheet(
+            profileName = activeProfile.name,
+            defaultPeriodLength = activeProfile.averagePeriodLength.toInt(),
+            initialStartEpochDay = cycleEditorInitialStart,
+            existingEntry = editingCycle,
+            currentLanguage = appPreferences.language,
+            isSaving = isSaving,
+            onDismiss = { showCycleEditor = false },
+            onSave = { startDay, endDay, flow, symptoms, notes ->
+                viewModel.saveCycleEntry(
+                    profileId = activeProfile.id,
+                    existingId = editingCycle?.id,
+                    startDateEpochDay = startDay,
+                    endDateEpochDay = endDay,
+                    flowIntensity = flow,
+                    symptoms = symptoms,
+                    notes = notes,
+                    onSuccess = { showCycleEditor = false }
+                )
+            },
+            onDelete = editingCycle?.let { entry ->
+                {
+                    viewModel.deleteCycleEntry(activeProfile.id, entry.id)
+                    showCycleEditor = false
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun FloraTopHeader(
+    profiles: List<WomanProfile>,
+    selectedProfile: WomanProfile?,
+    isLockEnabled: Boolean,
+    includeStartInset: Boolean,
+    onSelectProfile: (WomanProfile) -> Unit,
+    onAddProfileClick: () -> Unit,
+    onLockNow: () -> Unit
+) {
+    val headerSides = if (includeStartInset) {
+        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+    } else {
+        WindowInsetsSides.Top + WindowInsetsSides.End
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(headerSides))
+            .padding(top = 8.dp, bottom = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = appString(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isLockEnabled) {
+                    IconButton(
+                        onClick = onLockNow,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("header_lock_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = appString(R.string.header_lock_cd),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onAddProfileClick,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("header_add_profile_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = appString(R.string.action_add_profile),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+
+        if (profiles.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(profiles, key = { it.id }) { profile ->
+                    val isSelected = profile.id == selectedProfile?.id
+                    val dotColor = remember(profile.avatarColorHex) {
+                        try {
+                            Color(profile.avatarColorHex.toColorInt())
+                        } catch (_: Exception) {
+                            Color(0xFFD97B93)
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onSelectProfile(profile) }
+                            .testTag("profile_chip_${profile.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = profile.name,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

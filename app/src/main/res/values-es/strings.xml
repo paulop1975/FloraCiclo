@@ -1,0 +1,230 @@
+<resources>
+    <string name="app_tagline">Seguimiento suave y privado de ciclos, fertilidad y ovulación</string>
+
+    <!-- Auth & Privacy Lock -->
+    <string name="auth_welcome_title">Bienvenida a FloraCiclo</string>
+    <string name="auth_welcome_subtitle">Controla los ciclos menstruales, la ventana fértil y la ovulación de varios perfiles con total privacidad.</string>
+    <string name="auth_pill_private">Datos privados</string>
+    <string name="auth_pill_biometric">Biometría + PIN</string>
+    <string name="auth_google_button">Continuar con Google</string>
+    <string name="auth_security_note">Tus datos permanecen aislados en tu cuenta personal y pueden protegerse con biometría y un PIN de 4 dígitos.</string>
+    <string name="auth_error_missing_client_id">Falta la configuración de Google Sign-In.</string>
+    <string name="auth_error_generic">No se pudo iniciar sesión. Inténtalo de nuevo.</string>
+    <string name="auth_language_label">Idioma</string>
+
+    <string name="lock_screen_title">Acceso Protegido</string>
+    <string name="lock_screen_subtitle">Introduce el PIN de 4 dígitos para consultar los registros privados</string>
+    <string name="lock_biometric_button">Desbloquear con Biometría</string>
+    <string name="lock_biometric_prompt_title">Desbloquear FloraCiclo</string>
+    <string name="lock_biometric_prompt_subtitle">Usa tu huella dactilar o reconocimiento facial</string>
+    <string name="lock_biometric_negative">Usar PIN de 4 dígitos</string>
+    <string name="lock_biometric_unavailable">Biometría no disponible en este dispositivo.</string>
+    <string name="lock_biometric_failed">Biometría no reconocida. Inténtalo de nuevo o usa el PIN.</string>
+    <string name="lock_pin_backspace_cd">Borrar dígito</string>
+    <string name="lock_error_invalid_pin">PIN incorrecto. Inténtalo de nuevo.</string>
+    <string name="lock_sign_out_link">Cerrar sesión de Google</string>
+
+    <!-- Navigation & Header -->
+    <string name="nav_today">Hoy</string>
+    <string name="nav_calendar">Calendario</string>
+    <string name="nav_profiles">Perfiles</string>
+    <string name="header_lock_cd">Bloquear aplicación</string>
+
+    <!-- Common Actions -->
+    <string name="action_add_profile">Nuevo Perfil</string>
+    <string name="action_new_short">Nuevo</string>
+    <string name="action_log_period">Registrar Periodo</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_decrease">Disminuir</string>
+    <string name="action_increase">Aumentar</string>
+    <string name="default_user_name">Usuaria</string>
+    <string name="default_google_user_name">Usuaria Google</string>
+
+    <!-- Empty States & Errors -->
+    <string name="empty_profiles_title">Sin perfiles creados</string>
+    <string name="empty_profiles_subtitle">Añade el primer perfil para empezar a seguir el ciclo menstrual, los días fértiles y la ovulación.</string>
+    <string name="error_load_profiles">No se pudieron cargar los perfiles.</string>
+    <string name="error_load_cycles">No se pudieron cargar los registros del ciclo.</string>
+    <string name="error_create_profile">Error al crear el perfil.</string>
+    <string name="error_update_profile">Error al actualizar el perfil.</string>
+    <string name="error_delete_profile">Error al eliminar el perfil.</string>
+    <string name="error_save_cycle">No se pudo guardar el registro.</string>
+    <string name="error_delete_cycle">Error al eliminar el registro.</string>
+
+    <!-- Status Messages -->
+    <string name="status_profile_created">Perfil añadido correctamente.</string>
+    <string name="status_profile_updated">Perfil actualizado.</string>
+    <string name="status_profile_deleted">Perfil eliminado.</string>
+    <string name="status_cycle_created">Periodo registrado.</string>
+    <string name="status_cycle_updated">Registro actualizado.</string>
+    <string name="status_cycle_deleted">Registro eliminado.</string>
+
+    <!-- Today Screen -->
+    <string name="today_next_period">Próximo Periodo</string>
+    <string name="today_ovulation_est">Ovulación Estimada</string>
+    <string name="today_undefined">Sin definir</string>
+    <string name="today_expected_today">Previsto para hoy</string>
+    <string name="today_days_left_one">Falta 1 día</string>
+    <string name="today_days_left_many">Faltan %1$d días</string>
+    <string name="today_log_last_start">Registra el último inicio</string>
+    <string name="today_ovulation_peak_today">Pico fértil hoy</string>
+    <string name="today_ovulation_in_days">En %1$d días</string>
+    <string name="today_ovulation_days_ago">Hace %1$d días en este ciclo</string>
+    <string name="today_waiting_first_log">Esperando el primer registro</string>
+    <string name="today_cycle_history">Historial de Ciclos</string>
+    <string name="today_logs_count">%1$d registro(s)</string>
+    <string name="today_no_periods_for">Todavía no hay periodos registrados para %1$s</string>
+    <string name="today_no_periods_hint">Toca en \"Registrar Periodo\" para calcular automáticamente la ventana fértil y la ovulación.</string>
+    <string name="today_day_label">Día %1$d</string>
+    <string name="today_of_days">de %1$d días</string>
+    <string name="today_avg_cycle_short">Ciclo medio %1$dd</string>
+    <string name="today_fertile_today_title">Hoy estás en la Ventana Fértil</string>
+    <string name="today_fertile_range_title">Ventana Fértil: %1$s – %2$s</string>
+    <string name="today_fertile_today_desc">Periodo de mayor fertilidad (%1$s – %2$s). Ciclo medio: %3$dd · Periodo: %4$dd.</string>
+    <string name="today_fertile_range_desc">Calculada según un ciclo medio de %1$d días y una duración menstrual de %2$d días.</string>
+    <string name="today_cycle_duration_logged">%1$d días · Flujo %2$s</string>
+    <string name="today_cycle_duration_est">Duración estimada: %1$d días · Flujo %2$s</string>
+
+    <!-- Cycle Phases -->
+    <string name="phase_menstruation_title">Menstruación</string>
+    <string name="phase_menstruation_sub">Periodo menstrual en curso</string>
+    <string name="phase_follicular_title">Fase Folicular</string>
+    <string name="phase_follicular_sub">Energía en aumento antes de la ventana fértil</string>
+    <string name="phase_fertile_title">Ventana Fértil</string>
+    <string name="phase_fertile_sub">Alta probabilidad de fertilidad</string>
+    <string name="phase_ovulation_title">Día de Ovulación</string>
+    <string name="phase_ovulation_sub">Pico estimado del periodo fértil</string>
+    <string name="phase_luteal_title">Fase Lútea</string>
+    <string name="phase_luteal_sub">Fase posterior a la ovulación hasta el próximo ciclo</string>
+    <string name="phase_predicted_title">Periodo Previsto</string>
+    <string name="phase_predicted_sub">Inicio estimado del próximo ciclo</string>
+    <string name="phase_unknown_title">Sin registros</string>
+    <string name="phase_unknown_sub">Registra un periodo para iniciar las predicciones</string>
+
+    <!-- Calendar Screen -->
+    <string name="calendar_prev_month">Mes anterior</string>
+    <string name="calendar_next_month">Mes siguiente</string>
+    <string name="calendar_jump_today">Ir a hoy</string>
+    <string name="calendar_legend_period">Menstruación</string>
+    <string name="calendar_legend_predicted">Previsto</string>
+    <string name="calendar_legend_fertile">Ventana Fértil</string>
+    <string name="calendar_legend_ovulation">Ovulación</string>
+    <string name="calendar_cycle_day_n">Día %1$d del ciclo</string>
+    <string name="calendar_flow_prefix">Flujo: %1$s</string>
+    <string name="calendar_edit_period">Editar este periodo</string>
+    <string name="calendar_log_period_here">Registrar inicio de periodo aquí</string>
+
+    <!-- Profiles & Settings Screen -->
+    <string name="profiles_title">Perfiles Seguidos</string>
+    <string name="profiles_subtitle">Gestiona múltiples mujeres en una sola cuenta</string>
+    <string name="profiles_empty_hint">Aún no has creado ningún perfil. Toca \"Nuevo\" para añadir el primero.</string>
+    <string name="profiles_active_cd">Perfil activo</string>
+    <string name="profiles_summary_fmt">Ciclo %1$dd · Periodo %2$dd · Fase lútea %3$dd</string>
+    <string name="profiles_delete_title">¿Eliminar perfil?</string>
+    <string name="profiles_delete_message">Todos los registros menstruales de %1$s se eliminarán de forma permanente.</string>
+
+    <!-- App Settings -->
+    <string name="settings_section_title">Configuración de la App</string>
+    <string name="settings_theme_label">Apariencia</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_language_label">Idioma</string>
+
+    <!-- Privacy Settings -->
+    <string name="privacy_section_title">Privacidad y Bloqueo</string>
+    <string name="privacy_lock_toggle">Pedir bloqueo al abrir la app</string>
+    <string name="privacy_lock_configured">Protegido con PIN de 4 dígitos</string>
+    <string name="privacy_lock_unconfigured">Configura un PIN de 4 dígitos abajo</string>
+    <string name="privacy_biometric_toggle">Permitir huella o reconocimiento facial</string>
+    <string name="privacy_biometric_available">Huella / rostro disponibles en este dispositivo</string>
+    <string name="privacy_biometric_unavailable">Sin biometría configurada en los ajustes del dispositivo</string>
+    <string name="privacy_pin_edit">Cambiar PIN</string>
+    <string name="privacy_pin_setup">Configurar PIN de 4 dígitos</string>
+    <string name="privacy_lock_now">Bloquear</string>
+    <string name="privacy_new_pin">PIN de 4 dígitos</string>
+    <string name="privacy_confirm_pin">Confirmar PIN de 4 dígitos</string>
+    <string name="privacy_pin_show">Mostrar PIN</string>
+    <string name="privacy_pin_hide">Ocultar PIN</string>
+    <string name="privacy_enable_biometric_switch">Activar biometría al desbloquear</string>
+    <string name="privacy_save_pin">Guardar PIN</string>
+    <string name="privacy_pin_error_length">El PIN debe tener exactamente 4 dígitos.</string>
+    <string name="privacy_pin_error_mismatch">Los PIN no coinciden.</string>
+    <string name="privacy_feedback_saved">Bloqueo con PIN activado.</string>
+    <string name="privacy_feedback_invalid">PIN no válido.</string>
+    <string name="account_connected_title">Cuenta Conectada</string>
+    <string name="account_sign_out_google">Cerrar Sesión de Google</string>
+
+    <!-- Profile & Cycle Sheets -->
+    <string name="sheet_profile_new">Nuevo Perfil</string>
+    <string name="sheet_profile_edit">Editar Perfil</string>
+    <string name="sheet_profile_name">Nombre</string>
+    <string name="sheet_profile_relation_opt">Identificación (opcional)</string>
+    <string name="sheet_profile_relation_other">O escribe otra relación</string>
+    <string name="sheet_profile_color">Color del perfil</string>
+    <string name="sheet_profile_cycle_len">Duración media del ciclo</string>
+    <string name="sheet_profile_period_len">Duración media del periodo</string>
+    <string name="sheet_profile_luteal_len">Fase lútea (ovulación → periodo)</string>
+    <string name="sheet_profile_days_fmt">%1$d días</string>
+    <string name="sheet_profile_notes">Notas (opcional)</string>
+    <string name="tag_me">Yo</string>
+    <string name="tag_daughter">Hija</string>
+    <string name="tag_partner">Pareja</string>
+    <string name="tag_sister">Hermana</string>
+    <string name="tag_friend">Amiga</string>
+
+    <string name="sheet_cycle_new">Registrar Periodo · %1$s</string>
+    <string name="sheet_cycle_edit">Editar Registro · %1$s</string>
+    <string name="sheet_cycle_start">Inicio del periodo</string>
+    <string name="sheet_cycle_has_end">Definir fecha de fin</string>
+    <string name="sheet_cycle_end">Fin del periodo</string>
+    <string name="sheet_cycle_flow">Intensidad del flujo</string>
+    <string name="sheet_cycle_symptoms">Síntomas y bienestar</string>
+    <string name="sheet_cycle_notes">Notas personales (opcional)</string>
+    <string name="sheet_cycle_delete">Eliminar este registro</string>
+
+    <!-- Flow & Symptoms -->
+    <string name="flow_light">Ligero</string>
+    <string name="flow_medium">Moderado</string>
+    <string name="flow_heavy">Intenso</string>
+    <string name="symptom_cramps">Cólicos</string>
+    <string name="symptom_tenderness">Sensibilidad</string>
+    <string name="symptom_headache">Dolor de cabeza</string>
+    <string name="symptom_bloating">Hinchazón</string>
+    <string name="symptom_fatigue">Fatiga</string>
+    <string name="symptom_mood">Ánimo sensible</string>
+    <string name="symptom_energy">Energía alta</string>
+    <string name="symptom_breast_tenderness">Sensibilidad mamaria</string>
+    <string name="symptom_skin_changes">Cambios en la piel</string>
+    <string name="symptom_concentration">Dificultad de concentración</string>
+    <string name="symptom_appetite">Cambios en el apetito</string>
+    <string name="symptom_sleep">Cambios en el sueño</string>
+
+    <!-- Months & Weekdays -->
+    <string-array name="month_names">
+        <item>Enero</item>
+        <item>Febrero</item>
+        <item>Marzo</item>
+        <item>Abril</item>
+        <item>Mayo</item>
+        <item>Junio</item>
+        <item>Julio</item>
+        <item>Agosto</item>
+        <item>Septiembre</item>
+        <item>Octubre</item>
+        <item>Noviembre</item>
+        <item>Diciembre</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+        <item>Dom</item>
+    </string-array>
+</resources>

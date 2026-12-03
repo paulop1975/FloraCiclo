@@ -1,0 +1,6 @@
+{
+  "name": "FloraCiclo",
+  "description": "Acompanhamento de ciclos menstruais, período fértil e ovulação para múltiplos perfis, com design suave e acesso protegido.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

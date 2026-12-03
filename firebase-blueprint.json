@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated account root document storing display metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Account display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional account email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last account update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "WomanProfile": {
+      "title": "WomanProfile",
+      "description": "Individual woman profile tracked under the authenticated user account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for this profile."
+        },
+        "relationshipLabel": {
+          "type": "string",
+          "description": "Optional label such as Eu, Filha, Irmã, Parceira."
+        },
+        "avatarColorHex": {
+          "type": "string",
+          "description": "Soft pastel hex color for profile badge."
+        },
+        "averageCycleLength": {
+          "type": "integer",
+          "description": "Average cycle duration in days (18 to 60)."
+        },
+        "averagePeriodLength": {
+          "type": "integer",
+          "description": "Average menstruation duration in days (1 to 15)."
+        },
+        "lutealPhaseLength": {
+          "type": "integer",
+          "description": "Luteal phase length in days (10 to 18)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional personal notes for this profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "avatarColorHex",
+        "averageCycleLength",
+        "averagePeriodLength",
+        "lutealPhaseLength",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CycleEntry": {
+      "title": "CycleEntry",
+      "description": "Logged menstrual period entry used to compute fertile windows and ovulation dates.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Parent WomanProfile document ID."
+        },
+        "startDateEpochDay": {
+          "type": "integer",
+          "description": "Period start date as UTC epoch day."
+        },
+        "endDateEpochDay": {
+          "type": "integer",
+          "description": "Optional period end date as UTC epoch day."
+        },
+        "flowIntensity": {
+          "type": "string",
+          "enum": ["LIGHT", "MEDIUM", "HEAVY"],
+          "description": "Menstrual flow intensity."
+        },
+        "symptoms": {
+          "type": "string",
+          "description": "List of up to 12 symptom labels."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional cycle notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "profileId",
+        "startDateEpochDay",
+        "flowIntensity",
+        "symptoms",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account root document."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/WomanProfile" },
+      "description": "Tracked women profiles belonging to the user."
+    },
+    "/users/{userId}/profiles/{profileId}/cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/CycleEntry" },
+      "description": "Menstrual period logs for a specific woman profile."
+    }
+  }
+}
