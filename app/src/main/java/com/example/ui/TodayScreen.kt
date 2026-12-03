@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
@@ -64,6 +65,7 @@ import com.example.model.CycleCalculator
 import com.example.model.CycleEntry
 import com.example.model.CycleOverview
 import com.example.model.CyclePhase
+import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
 import com.example.model.WomanProfile
 import com.example.model.localizeSymptom
@@ -71,8 +73,8 @@ import com.example.ui.theme.LocalFloraPhaseColors
 
 @Composable
 fun TodayScreen(
-    profilesState: UiState<List<WomanProfile>>,
-    selectedProfile: WomanProfile?,
+    profilesState: UiState<List<ManagedProfile>>,
+    selectedManagedProfile: ManagedProfile?,
     cyclesState: UiState<List<CycleEntry>>,
     currentLanguage: AppLanguage,
     onCreateProfileClick: () -> Unit,
@@ -94,15 +96,15 @@ fun TodayScreen(
                 ErrorBanner(message = profilesState.message)
             }
             is UiState.Success -> {
-                if (selectedProfile == null) {
+                if (selectedManagedProfile == null) {
                     EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
                 } else {
                     val cycles = (cyclesState as? UiState.Success)?.data ?: emptyList()
-                    val overview = remember(selectedProfile, cycles) {
-                        CycleCalculator.computeOverview(selectedProfile, cycles)
+                    val overview = remember(selectedManagedProfile.profile, cycles) {
+                        CycleCalculator.computeOverview(selectedManagedProfile.profile, cycles)
                     }
                     TodayContent(
-                        profile = selectedProfile,
+                        managedProfile = selectedManagedProfile,
                         cyclesState = cyclesState,
                         overview = overview,
                         currentLanguage = currentLanguage,
@@ -118,7 +120,7 @@ fun TodayScreen(
 
 @Composable
 private fun TodayContent(
-    profile: WomanProfile,
+    managedProfile: ManagedProfile,
     cyclesState: UiState<List<CycleEntry>>,
     overview: CycleOverview,
     currentLanguage: AppLanguage,
@@ -126,6 +128,8 @@ private fun TodayContent(
     onEditCycleClick: (CycleEntry) -> Unit,
     onDeleteCycleClick: (CycleEntry) -> Unit
 ) {
+    val profile = managedProfile.profile
+    val canEdit = managedProfile.canEditCycles
     val cycles = (cyclesState as? UiState.Success)?.data ?: emptyList()
     val phasePalette = LocalFloraPhaseColors.current
     val monthNames = appStringArray(R.array.month_names)
@@ -137,10 +141,44 @@ private fun TodayContent(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (!managedProfile.ownedByCurrentUser) {
+            item {
+                val ownerLabel = managedProfile.ownerDisplayName
+                    ?.takeIf { it.isNotBlank() }
+                    ?: managedProfile.ownerEmail
+                    ?: appString(R.string.default_user_name)
+                val roleLabel = appString(managedProfile.role.labelRes)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Group,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = appString(R.string.share_banner_shared_fmt, ownerLabel, roleLabel),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             CycleHeroCard(
                 profile = profile,
                 overview = overview,
+                canEdit = canEdit,
                 onLogPeriodClick = onLogPeriodClick
             )
         }
@@ -282,6 +320,7 @@ private fun TodayContent(
                             defaultPeriodLength = overview.effectivePeriodLength,
                             monthNames = monthNames,
                             languageTag = currentLanguage.tag,
+                            canEdit = canEdit,
                             onEdit = { onEditCycleClick(entry) },
                             onDelete = { onDeleteCycleClick(entry) }
                         )
@@ -298,6 +337,7 @@ private fun TodayContent(
 private fun CycleHeroCard(
     profile: WomanProfile,
     overview: CycleOverview,
+    canEdit: Boolean,
     onLogPeriodClick: () -> Unit
 ) {
     val (badgeBg, badgeFg) = phaseColors(overview.currentPhase)
@@ -402,26 +442,28 @@ private fun CycleHeroCard(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            if (canEdit) {
+                Spacer(modifier = Modifier.height(18.dp))
 
-            Button(
-                onClick = onLogPeriodClick,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("today_log_period_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = appString(R.string.action_log_period),
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Button(
+                    onClick = onLogPeriodClick,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("today_log_period_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = appString(R.string.action_log_period),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }
@@ -551,6 +593,7 @@ private fun CycleHistoryItemCard(
     defaultPeriodLength: Int,
     monthNames: Array<String>,
     languageTag: String,
+    canEdit: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -596,25 +639,27 @@ private fun CycleHistoryItemCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = appString(R.string.action_edit),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = appString(R.string.action_delete),
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                if (canEdit) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = appString(R.string.action_edit),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = appString(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
 

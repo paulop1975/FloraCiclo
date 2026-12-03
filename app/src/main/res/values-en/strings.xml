@@ -227,4 +227,48 @@
         <item>Sat</item>
         <item>Sun</item>
     </string-array>
+
+    <!-- Multi-user Profile Sharing -->
+    <string name="share_role_viewer">View only</string>
+    <string name="share_role_viewer_desc">Can view predictions, calendar, and history</string>
+    <string name="share_role_editor">Can edit</string>
+    <string name="share_role_editor_desc">Can also log and edit periods</string>
+    <string name="share_sheet_title">Share · %1$s</string>
+    <string name="share_sheet_subtitle">Invite someone via their Google account to safely follow this profile.</string>
+    <string name="share_email_label">Person\'s Google email</string>
+    <string name="share_email_hint">example@gmail.com</string>
+    <string name="share_permission_label">Permission</string>
+    <string name="share_send_invite">Send invite</string>
+    <string name="share_people_with_access">People with access (%1$d)</string>
+    <string name="share_no_people_yet">You haven\'t shared this profile with anyone yet.</string>
+    <string name="share_status_badge_active">Active</string>
+    <string name="share_status_badge_pending">Pending invite</string>
+    <string name="share_revoke_cd">Remove access</string>
+    <string name="share_error_invalid_email">Enter a valid email address.</string>
+    <string name="share_error_self_email">You cannot share a profile with yourself.</string>
+    <string name="share_status_invited">Invite sent successfully.</string>
+    <string name="share_error_invite">Could not send invite.</string>
+    <string name="share_status_role_updated">Permission updated.</string>
+    <string name="share_error_update_role">Could not update permission.</string>
+    <string name="share_status_revoked">Access removed.</string>
+    <string name="share_error_revoke">Could not remove access.</string>
+    <string name="share_status_accepted">Invite accepted! Profile added.</string>
+    <string name="share_error_accept">Could not accept invite.</string>
+    <string name="share_status_declined">Invite declined.</string>
+    <string name="share_status_left">Left shared profile.</string>
+    <string name="share_error_leave">Could not process request.</string>
+    <string name="share_button_cd">Share profile</string>
+    <string name="share_badge_count">%1$d share(s)</string>
+    <string name="share_pending_invites_title">Received Invites</string>
+    <string name="share_pending_invite_from">From %1$s · %2$s</string>
+    <string name="share_accept">Accept</string>
+    <string name="share_decline">Decline</string>
+    <string name="share_with_me_title">Shared With Me</string>
+    <string name="share_with_me_owner_fmt">From %1$s · %2$s</string>
+    <string name="share_leave_cd">Leave shared profile</string>
+    <string name="share_leave_title">Leave shared profile?</string>
+    <string name="share_leave_message">You will stop seeing logs and predictions for %1$s in this account.</string>
+    <string name="share_leave_confirm">Leave</string>
+    <string name="share_banner_shared_fmt">Shared by %1$s · %2$s</string>
+    <string name="share_readonly_calendar_note">Profile in read-only mode.</string>
 </resources>

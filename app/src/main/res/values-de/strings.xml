@@ -227,4 +227,48 @@
         <item>Sa</item>
         <item>So</item>
     </string-array>
+
+    <!-- Multi-user Profile Sharing -->
+    <string name="share_role_viewer">Nur ansehen</string>
+    <string name="share_role_viewer_desc">Sieht Vorhersagen, Kalender und Verlauf</string>
+    <string name="share_role_editor">Kann bearbeiten</string>
+    <string name="share_role_editor_desc">Kann auch Perioden eintragen und bearbeiten</string>
+    <string name="share_sheet_title">Teilen · %1$s</string>
+    <string name="share_sheet_subtitle">Lade eine Person über ihr Google-Konto ein, dieses Profil sicher mitzuverfolgen.</string>
+    <string name="share_email_label">Google-E-Mail der Person</string>
+    <string name="share_email_hint">beispiel@gmail.com</string>
+    <string name="share_permission_label">Berechtigung</string>
+    <string name="share_send_invite">Einladung senden</string>
+    <string name="share_people_with_access">Personen mit Zugriff (%1$d)</string>
+    <string name="share_no_people_yet">Du hast dieses Profil noch mit niemandem geteilt.</string>
+    <string name="share_status_badge_active">Aktiv</string>
+    <string name="share_status_badge_pending">Einladung ausstehend</string>
+    <string name="share_revoke_cd">Zugriff entfernen</string>
+    <string name="share_error_invalid_email">Bitte gib eine gültige E-Mail-Adresse ein.</string>
+    <string name="share_error_self_email">Du kannst ein Profil nicht mit dir selbst teilen.</string>
+    <string name="share_status_invited">Einladung erfolgreich gesendet.</string>
+    <string name="share_error_invite">Einladung konnte nicht gesendet werden.</string>
+    <string name="share_status_role_updated">Berechtigung aktualisiert.</string>
+    <string name="share_error_update_role">Berechtigung konnte nicht aktualisiert werden.</string>
+    <string name="share_status_revoked">Zugriff entfernt.</string>
+    <string name="share_error_revoke">Zugriff konnte nicht entfernt werden.</string>
+    <string name="share_status_accepted">Einladung angenommen! Profil hinzugefügt.</string>
+    <string name="share_error_accept">Einladung konnte nicht angenommen werden.</string>
+    <string name="share_status_declined">Einladung abgelehnt.</string>
+    <string name="share_status_left">Geteiltes Profil verlassen.</string>
+    <string name="share_error_leave">Anfrage konnte nicht verarbeitet werden.</string>
+    <string name="share_button_cd">Profil teilen</string>
+    <string name="share_badge_count">%1$d Freigabe(n)</string>
+    <string name="share_pending_invites_title">Erhaltene Einladungen</string>
+    <string name="share_pending_invite_from">Von %1$s · %2$s</string>
+    <string name="share_accept">Annehmen</string>
+    <string name="share_decline">Ablehnen</string>
+    <string name="share_with_me_title">Mit mir geteilt</string>
+    <string name="share_with_me_owner_fmt">Von %1$s · %2$s</string>
+    <string name="share_leave_cd">Freigabe verlassen</string>
+    <string name="share_leave_title">Geteiltes Profil verlassen?</string>
+    <string name="share_leave_message">Du wirst die Einträge und Vorhersagen für %1$s in diesem Konto nicht mehr sehen.</string>
+    <string name="share_leave_confirm">Verlassen</string>
+    <string name="share_banner_shared_fmt">Geteilt von %1$s · %2$s</string>
+    <string name="share_readonly_calendar_note">Profil im Nur-Lese-Modus.</string>
 </resources>

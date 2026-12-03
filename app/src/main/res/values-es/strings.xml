@@ -227,4 +227,48 @@
         <item>Sáb</item>
         <item>Dom</item>
     </string-array>
+
+    <!-- Multi-user Profile Sharing -->
+    <string name="share_role_viewer">Solo lectura</string>
+    <string name="share_role_viewer_desc">Ve predicciones, calendario e historial</string>
+    <string name="share_role_editor">Puede editar</string>
+    <string name="share_role_editor_desc">También puede registrar y editar periodos</string>
+    <string name="share_sheet_title">Compartir · %1$s</string>
+    <string name="share_sheet_subtitle">Invita a otra persona con su cuenta de Google para seguir este perfil de forma segura.</string>
+    <string name="share_email_label">Correo de Google de la persona</string>
+    <string name="share_email_hint">ejemplo@gmail.com</string>
+    <string name="share_permission_label">Permiso</string>
+    <string name="share_send_invite">Enviar invitación</string>
+    <string name="share_people_with_access">Personas con acceso (%1$d)</string>
+    <string name="share_no_people_yet">Aún no has compartido este perfil con nadie.</string>
+    <string name="share_status_badge_active">Activo</string>
+    <string name="share_status_badge_pending">Invitación pendiente</string>
+    <string name="share_revoke_cd">Quitar acceso</string>
+    <string name="share_error_invalid_email">Introduce un correo electrónico válido.</string>
+    <string name="share_error_self_email">No puedes compartir un perfil contigo misma.</string>
+    <string name="share_status_invited">Invitación enviada con éxito.</string>
+    <string name="share_error_invite">No se pudo enviar la invitación.</string>
+    <string name="share_status_role_updated">Permiso actualizado.</string>
+    <string name="share_error_update_role">No se pudo actualizar el permiso.</string>
+    <string name="share_status_revoked">Acceso eliminado.</string>
+    <string name="share_error_revoke">No se pudo quitar el acceso.</string>
+    <string name="share_status_accepted">¡Invitación aceptada! Perfil añadido.</string>
+    <string name="share_error_accept">No se pudo aceptar la invitación.</string>
+    <string name="share_status_declined">Invitación rechazada.</string>
+    <string name="share_status_left">Has salido del perfil compartido.</string>
+    <string name="share_error_leave">No se pudo procesar la solicitud.</string>
+    <string name="share_button_cd">Compartir perfil</string>
+    <string name="share_badge_count">%1$d compartido(s)</string>
+    <string name="share_pending_invites_title">Invitaciones Recibidas</string>
+    <string name="share_pending_invite_from">De %1$s · %2$s</string>
+    <string name="share_accept">Aceptar</string>
+    <string name="share_decline">Rechazar</string>
+    <string name="share_with_me_title">Compartidos Conmigo</string>
+    <string name="share_with_me_owner_fmt">De %1$s · %2$s</string>
+    <string name="share_leave_cd">Salir del compartido</string>
+    <string name="share_leave_title">¿Salir del perfil compartido?</string>
+    <string name="share_leave_message">Dejarás de ver los registros y predicciones de %1$s en esta cuenta.</string>
+    <string name="share_leave_confirm">Salir</string>
+    <string name="share_banner_shared_fmt">Compartido por %1$s · %2$s</string>
+    <string name="share_readonly_calendar_note">Perfil en modo solo lectura.</string>
 </resources>

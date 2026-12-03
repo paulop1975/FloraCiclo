@@ -53,15 +53,15 @@ import com.example.data.AppLanguage
 import com.example.model.CycleCalculator
 import com.example.model.CycleEntry
 import com.example.model.CyclePhase
+import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
-import com.example.model.WomanProfile
 import com.example.model.localizeSymptom
 import com.example.ui.theme.LocalFloraPhaseColors
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(
-    selectedProfile: WomanProfile?,
+    selectedManagedProfile: ManagedProfile?,
     cyclesState: UiState<List<CycleEntry>>,
     currentMonth: Pair<Int, Int>,
     selectedDayEpochDay: Long,
@@ -74,10 +74,12 @@ fun CalendarScreen(
     onLogPeriodForDay: (Long) -> Unit,
     onEditCycleEntry: (CycleEntry) -> Unit
 ) {
-    if (selectedProfile == null) {
+    if (selectedManagedProfile == null) {
         EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
         return
     }
+    val selectedProfile = selectedManagedProfile.profile
+    val canEdit = selectedManagedProfile.canEditCycles
 
     val resources = LocalAppResources.current
     val monthNames = appStringArray(R.array.month_names)
@@ -287,17 +289,19 @@ fun CalendarScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            OutlinedButton(
-                                onClick = { onEditCycleEntry(logged) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(appString(R.string.calendar_edit_period))
+                            if (canEdit) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                OutlinedButton(
+                                    onClick = { onEditCycleEntry(logged) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(appString(R.string.calendar_edit_period))
+                                }
                             }
-                        } else {
+                        } else if (canEdit) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { onLogPeriodForDay(selectedDayEpochDay) },
@@ -310,6 +314,13 @@ fun CalendarScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(appString(R.string.calendar_log_period_here))
                             }
+                        } else {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = appString(R.string.share_readonly_calendar_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }

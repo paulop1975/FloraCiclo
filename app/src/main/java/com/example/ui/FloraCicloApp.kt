@@ -36,6 +36,8 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,6 +100,7 @@ import com.example.data.CycleRepository
 import com.example.data.PrivacyLockConfig
 import com.example.data.PrivacyLockManager
 import com.example.model.CycleEntry
+import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
 import com.example.model.WomanProfile
 import com.example.ui.theme.FloraCicloTheme
@@ -280,7 +283,7 @@ private fun AuthenticatedMainContent(
 ) {
     val resources = LocalAppResources.current
     val viewModel: CycleViewModel = viewModel(
-        key = uid,
+        key = "${uid}_${userEmail.orEmpty()}",
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) {
@@ -288,22 +291,31 @@ private fun AuthenticatedMainContent(
                 }
                 val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
-                CycleViewModel(CycleRepository(db), uid)
+                CycleViewModel(
+                    repository = CycleRepository(db),
+                    currentUserId = uid,
+                    currentUserDisplayName = userDisplayName,
+                    currentUserEmail = userEmail
+                )
             }
         }
     )
 
     LaunchedEffect(uid) {
-        viewModel.ensureAccountInitialized(userDisplayName, userEmail)
+        viewModel.ensureAccountInitialized()
     }
 
-    val profilesState by viewModel.profilesState.collectAsStateWithLifecycle()
-    val selectedProfile by viewModel.selectedProfile.collectAsStateWithLifecycle()
+    val managedProfilesState by viewModel.managedProfilesState.collectAsStateWithLifecycle()
+    val selectedManagedProfile by viewModel.selectedManagedProfile.collectAsStateWithLifecycle()
+    val pendingInvites by viewModel.pendingInvites.collectAsStateWithLifecycle()
+    val outgoingShares by viewModel.outgoingShares.collectAsStateWithLifecycle()
+    val incomingActiveShares by viewModel.incomingActiveShares.collectAsStateWithLifecycle()
     val cyclesState by viewModel.cyclesState.collectAsStateWithLifecycle()
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDayEpochDay by viewModel.selectedDayEpochDay.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val isManagingShare by viewModel.isManagingShare.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(statusMessage, resources) {
@@ -318,6 +330,7 @@ private fun AuthenticatedMainContent(
 
     var showProfileEditor by remember { mutableStateOf(false) }
     var editingProfile by remember { mutableStateOf<WomanProfile?>(null) }
+    var sharingProfile by remember { mutableStateOf<WomanProfile?>(null) }
 
     var showCycleEditor by remember { mutableStateOf(false) }
     var editingCycle by remember { mutableStateOf<CycleEntry?>(null) }
@@ -367,10 +380,17 @@ private fun AuthenticatedMainContent(
                                 }
                             },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = appString(dest.labelRes)
-                                )
+                                val iconContent: @Composable () -> Unit = {
+                                    Icon(
+                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = appString(dest.labelRes)
+                                    )
+                                }
+                                if (dest.route == ROUTE_PROFILES && pendingInvites.isNotEmpty()) {
+                                    BadgedBox(badge = { Badge() }) { iconContent() }
+                                } else {
+                                    iconContent()
+                                }
                             },
                             label = { Text(appString(dest.labelRes)) },
                             modifier = Modifier.testTag("nav_${dest.route}")
@@ -390,11 +410,11 @@ private fun AuthenticatedMainContent(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
                     FloraTopHeader(
-                        profiles = (profilesState as? UiState.Success)?.data ?: emptyList(),
-                        selectedProfile = selectedProfile,
+                        profiles = (managedProfilesState as? UiState.Success)?.data ?: emptyList(),
+                        selectedProfile = selectedManagedProfile,
                         isLockEnabled = lockConfig.isLockEnabled,
                         includeStartInset = !useNavRail,
-                        onSelectProfile = { viewModel.selectProfile(it.id) },
+                        onSelectProfile = { viewModel.selectProfile(it.stableKey) },
                         onAddProfileClick = {
                             editingProfile = null
                             showProfileEditor = true
@@ -423,10 +443,17 @@ private fun AuthenticatedMainContent(
                                         }
                                     },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = appString(dest.labelRes)
-                                        )
+                                        val iconContent: @Composable () -> Unit = {
+                                            Icon(
+                                                imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                                contentDescription = appString(dest.labelRes)
+                                            )
+                                        }
+                                        if (dest.route == ROUTE_PROFILES && pendingInvites.isNotEmpty()) {
+                                            BadgedBox(badge = { Badge() }) { iconContent() }
+                                        } else {
+                                            iconContent()
+                                        }
                                     },
                                     label = { Text(appString(dest.labelRes)) },
                                     modifier = Modifier.testTag("nav_${dest.route}")
@@ -447,8 +474,8 @@ private fun AuthenticatedMainContent(
                     ) {
                         composable(ROUTE_TODAY) {
                             TodayScreen(
-                                profilesState = profilesState,
-                                selectedProfile = selectedProfile,
+                                profilesState = managedProfilesState,
+                                selectedManagedProfile = selectedManagedProfile,
                                 cyclesState = cyclesState,
                                 currentLanguage = appPreferences.language,
                                 onCreateProfileClick = {
@@ -466,8 +493,8 @@ private fun AuthenticatedMainContent(
                                     showCycleEditor = true
                                 },
                                 onDeleteCycleClick = { entry ->
-                                    selectedProfile?.let { p ->
-                                        viewModel.deleteCycleEntry(p.id, entry.id)
+                                    selectedManagedProfile?.let { managed ->
+                                        viewModel.deleteCycleEntry(managed, entry.id)
                                     }
                                 }
                             )
@@ -475,7 +502,7 @@ private fun AuthenticatedMainContent(
 
                         composable(ROUTE_CALENDAR) {
                             CalendarScreen(
-                                selectedProfile = selectedProfile,
+                                selectedManagedProfile = selectedManagedProfile,
                                 cyclesState = cyclesState,
                                 currentMonth = currentMonth,
                                 selectedDayEpochDay = selectedDayEpochDay,
@@ -506,15 +533,19 @@ private fun AuthenticatedMainContent(
                                 uid = uid,
                                 userDisplayName = userDisplayName,
                                 userEmail = userEmail,
-                                profilesState = profilesState,
-                                selectedProfileId = selectedProfile?.id,
+                                profilesState = managedProfilesState,
+                                selectedProfileKey = selectedManagedProfile?.stableKey,
+                                pendingInvites = pendingInvites,
+                                outgoingShares = outgoingShares,
+                                incomingActiveShares = incomingActiveShares,
+                                isManagingShare = isManagingShare,
                                 lockConfig = lockConfig,
                                 lockManager = lockManager,
                                 appPreferences = appPreferences,
                                 onSelectLanguage = onSelectLanguage,
                                 onSelectThemeMode = onSelectThemeMode,
-                                onSelectProfile = { profile ->
-                                    viewModel.selectProfile(profile.id)
+                                onSelectProfile = { managed ->
+                                    viewModel.selectProfile(managed.stableKey)
                                     navController.navigate(ROUTE_TODAY) {
                                         popUpTo(navController.graph.findStartDestination().id) {
                                             saveState = true
@@ -531,8 +562,20 @@ private fun AuthenticatedMainContent(
                                     editingProfile = profile
                                     showProfileEditor = true
                                 },
+                                onShareProfileClick = { profile ->
+                                    sharingProfile = profile
+                                },
                                 onDeleteProfile = { profile ->
                                     viewModel.deleteProfile(profile.id)
+                                },
+                                onAcceptInvite = { invite ->
+                                    viewModel.acceptInvite(invite)
+                                },
+                                onDeclineInvite = { invite ->
+                                    viewModel.declineOrLeaveShare(invite, isLeaving = false)
+                                },
+                                onLeaveSharedProfile = { share ->
+                                    viewModel.declineOrLeaveShare(share, isLeaving = true)
                                 },
                                 onLockNow = onLockNow,
                                 onSignOut = onSignOut
@@ -565,11 +608,11 @@ private fun AuthenticatedMainContent(
         )
     }
 
-    val activeProfile = selectedProfile
-    if (showCycleEditor && activeProfile != null) {
+    val activeManaged = selectedManagedProfile
+    if (showCycleEditor && activeManaged != null && activeManaged.canEditCycles) {
         CycleEditorSheet(
-            profileName = activeProfile.name,
-            defaultPeriodLength = activeProfile.averagePeriodLength.toInt(),
+            profileName = activeManaged.profile.name,
+            defaultPeriodLength = activeManaged.profile.averagePeriodLength.toInt(),
             initialStartEpochDay = cycleEditorInitialStart,
             existingEntry = editingCycle,
             currentLanguage = appPreferences.language,
@@ -577,7 +620,7 @@ private fun AuthenticatedMainContent(
             onDismiss = { showCycleEditor = false },
             onSave = { startDay, endDay, flow, symptoms, notes ->
                 viewModel.saveCycleEntry(
-                    profileId = activeProfile.id,
+                    managedProfile = activeManaged,
                     existingId = editingCycle?.id,
                     startDateEpochDay = startDay,
                     endDateEpochDay = endDay,
@@ -589,9 +632,29 @@ private fun AuthenticatedMainContent(
             },
             onDelete = editingCycle?.let { entry ->
                 {
-                    viewModel.deleteCycleEntry(activeProfile.id, entry.id)
+                    viewModel.deleteCycleEntry(activeManaged, entry.id)
                     showCycleEditor = false
                 }
+            }
+        )
+    }
+
+    val shareTarget = sharingProfile
+    if (shareTarget != null) {
+        ShareProfileSheet(
+            profile = shareTarget,
+            shares = outgoingShares,
+            currentUserEmail = userEmail,
+            isBusy = isManagingShare,
+            onDismiss = { sharingProfile = null },
+            onInvite = { email, role, onSuccess ->
+                viewModel.shareProfile(shareTarget, email, role, onSuccess)
+            },
+            onUpdateRole = { share, role ->
+                viewModel.updateShareRole(share, role)
+            },
+            onRevoke = { share ->
+                viewModel.revokeShare(share)
             }
         )
     }
@@ -599,11 +662,11 @@ private fun AuthenticatedMainContent(
 
 @Composable
 private fun FloraTopHeader(
-    profiles: List<WomanProfile>,
-    selectedProfile: WomanProfile?,
+    profiles: List<ManagedProfile>,
+    selectedProfile: ManagedProfile?,
     isLockEnabled: Boolean,
     includeStartInset: Boolean,
-    onSelectProfile: (WomanProfile) -> Unit,
+    onSelectProfile: (ManagedProfile) -> Unit,
     onAddProfileClick: () -> Unit,
     onLockNow: () -> Unit
 ) {
@@ -666,8 +729,9 @@ private fun FloraTopHeader(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(profiles, key = { it.id }) { profile ->
-                    val isSelected = profile.id == selectedProfile?.id
+                items(profiles, key = { it.stableKey }) { managed ->
+                    val profile = managed.profile
+                    val isSelected = managed.stableKey == selectedProfile?.stableKey
                     val dotColor = remember(profile.avatarColorHex) {
                         try {
                             Color(profile.avatarColorHex.toColorInt())
@@ -685,8 +749,8 @@ private fun FloraTopHeader(
                         ),
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .clickable { onSelectProfile(profile) }
-                            .testTag("profile_chip_${profile.id}")
+                            .clickable { onSelectProfile(managed) }
+                            .testTag("profile_chip_${managed.stableKey}")
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -709,6 +773,19 @@ private fun FloraTopHeader(
                                     MaterialTheme.colorScheme.onSurface
                                 }
                             )
+                            if (!managed.ownedByCurrentUser) {
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.Group,
+                                    contentDescription = null,
+                                    tint = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 }

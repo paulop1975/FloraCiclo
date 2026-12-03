@@ -15,8 +15,37 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() > 3 &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailStr(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 160 &&
+             email == email.lower() &&
+             email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidSharedEmailsField(data) {
+      return !('sharedEmails' in data) || (
+        data.sharedEmails is list &&
+        data.sharedEmails.size() <= 10 &&
+        (data.sharedEmails.size() == 0 || isValidEmailStr(data.sharedEmails[0]))
+      );
     }
 
     function incoming() {
@@ -25,6 +54,28 @@ service cloud.firestore {
 
     function existing() {
       return resource.data;
+    }
+
+    function memberPath(ownerUid, profileId, memberUid) {
+      return /databases/$(database)/documents/users/$(ownerUid)/profiles/$(profileId)/members/$(memberUid);
+    }
+
+    function profilePath(ownerUid, profileId) {
+      return /databases/$(database)/documents/users/$(ownerUid)/profiles/$(profileId);
+    }
+
+    function sharePath(shareId) {
+      return /databases/$(database)/documents/shares/$(shareId);
+    }
+
+    function isProfileMember(ownerUid, profileId) {
+      return isSignedIn() && exists(memberPath(ownerUid, profileId, request.auth.uid));
+    }
+
+    function isProfileEditor(ownerUid, profileId) {
+      return isSignedIn() &&
+             exists(memberPath(ownerUid, profileId, request.auth.uid)) &&
+             get(memberPath(ownerUid, profileId, request.auth.uid)).data.role == 'EDITOR';
     }
 
     function isValidUserAccount(data) {
@@ -41,7 +92,8 @@ service cloud.firestore {
              data.averageCycleLength is int && data.averageCycleLength >= 18 && data.averageCycleLength <= 60 &&
              data.averagePeriodLength is int && data.averagePeriodLength >= 1 && data.averagePeriodLength <= 15 &&
              data.lutealPhaseLength is int && data.lutealPhaseLength >= 10 && data.lutealPhaseLength <= 18 &&
-             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidSharedEmailsField(data);
     }
 
     function isValidCycleEntry(data) {
@@ -52,7 +104,31 @@ service cloud.firestore {
              data.flowIntensity is string && data.flowIntensity in ['LIGHT', 'MEDIUM', 'HEAVY'] &&
              data.symptoms is list && data.symptoms.size() <= 12 &&
              (data.symptoms.size() == 0 || (data.symptoms[0] is string && data.symptoms[0].size() <= 40)) &&
-             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidSharedEmailsField(data);
+    }
+
+    function isValidProfileShare(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerDisplayName is string && data.ownerDisplayName.size() >= 1 && data.ownerDisplayName.size() <= 80 &&
+             (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 160)) &&
+             data.profileId is string && isValidId(data.profileId) &&
+             data.profileName is string && data.profileName.size() >= 1 && data.profileName.size() <= 50 &&
+             isValidEmailStr(data.targetEmail) &&
+             (!('memberUid' in data) || (data.memberUid is string && data.memberUid.size() >= 1 && data.memberUid.size() <= 128)) &&
+             (!('memberDisplayName' in data) || (data.memberDisplayName is string && data.memberDisplayName.size() <= 80)) &&
+             data.role is string && data.role in ['VIEWER', 'EDITOR'] &&
+             data.status is string && data.status in ['PENDING', 'ACTIVE'];
+    }
+
+    function isValidProfileMember(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.profileId is string && isValidId(data.profileId) &&
+             data.memberUid is string && data.memberUid.size() >= 1 && data.memberUid.size() <= 128 &&
+             isValidEmailStr(data.memberEmail) &&
+             (!('memberDisplayName' in data) || (data.memberDisplayName is string && data.memberDisplayName.size() <= 80)) &&
+             data.shareId is string && isValidId(data.shareId) &&
+             data.role is string && data.role in ['VIEWER', 'EDITOR'];
     }
 
     match /users/{userId} {
@@ -79,14 +155,14 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && isValidId(userId);
 
       match /profiles/{profileId} {
-        allow get: if isOwner(userId) && isValidId(profileId);
+        allow get: if isValidId(profileId) && (isOwner(userId) || isProfileMember(userId, profileId));
         allow list: if isOwner(userId);
 
         allow create: if isOwner(userId) &&
                          isValidId(profileId) &&
                          incoming().userId == request.auth.uid &&
                          incoming().keys().hasAll(['userId', 'name', 'avatarColorHex', 'averageCycleLength', 'averagePeriodLength', 'lutealPhaseLength', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'name', 'relationshipLabel', 'avatarColorHex', 'averageCycleLength', 'averagePeriodLength', 'lutealPhaseLength', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'relationshipLabel', 'avatarColorHex', 'averageCycleLength', 'averagePeriodLength', 'lutealPhaseLength', 'notes', 'sharedEmails', 'createdAt', 'updatedAt']) &&
                          isValidWomanProfile(incoming()) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
@@ -97,39 +173,143 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'relationshipLabel', 'avatarColorHex', 'averageCycleLength', 'averagePeriodLength', 'lutealPhaseLength', 'notes', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'relationshipLabel', 'avatarColorHex', 'averageCycleLength', 'averagePeriodLength', 'lutealPhaseLength', 'notes', 'sharedEmails', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(profileId);
 
-        match /cycles/{cycleId} {
-          allow get: if isOwner(userId) && isValidId(profileId) && isValidId(cycleId);
+        match /members/{memberUid} {
+          allow get: if isValidId(profileId) && isValidId(memberUid) && (isOwner(userId) || isOwner(memberUid));
           allow list: if isOwner(userId) && isValidId(profileId);
 
-          allow create: if isOwner(userId) &&
+          allow create: if isOwner(memberUid) &&
+                           userId != memberUid &&
                            isValidId(profileId) &&
-                           isValidId(cycleId) &&
-                           incoming().userId == request.auth.uid &&
+                           isValidId(memberUid) &&
+                           hasVerifiedEmail() &&
+                           incoming().keys().hasAll(['ownerUid', 'profileId', 'memberUid', 'memberEmail', 'shareId', 'role', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['ownerUid', 'profileId', 'memberUid', 'memberEmail', 'memberDisplayName', 'shareId', 'role', 'createdAt', 'updatedAt']) &&
+                           isValidProfileMember(incoming()) &&
+                           incoming().ownerUid == userId &&
                            incoming().profileId == profileId &&
-                           incoming().keys().hasAll(['userId', 'profileId', 'startDateEpochDay', 'flowIntensity', 'symptoms', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'profileId', 'startDateEpochDay', 'endDateEpochDay', 'flowIntensity', 'symptoms', 'notes', 'createdAt', 'updatedAt']) &&
-                           isValidCycleEntry(incoming()) &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().memberEmail == authEmailLower() &&
                            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                           exists(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId));
+                           exists(sharePath(incoming().shareId)) &&
+                           get(sharePath(incoming().shareId)).data.ownerUid == userId &&
+                           get(sharePath(incoming().shareId)).data.profileId == profileId &&
+                           get(sharePath(incoming().shareId)).data.targetEmail == authEmailLower() &&
+                           get(sharePath(incoming().shareId)).data.role == incoming().role &&
+                           getAfter(sharePath(incoming().shareId)).data.status == 'ACTIVE';
 
           allow update: if isOwner(userId) &&
                            isValidId(profileId) &&
+                           isValidId(memberUid) &&
+                           isValidProfileMember(incoming()) &&
+                           incoming().ownerUid == existing().ownerUid &&
+                           incoming().profileId == existing().profileId &&
+                           incoming().memberUid == existing().memberUid &&
+                           incoming().memberEmail == existing().memberEmail &&
+                           incoming().shareId == existing().shareId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt']);
+
+          allow delete: if isValidId(profileId) && isValidId(memberUid) && (isOwner(userId) || isOwner(memberUid));
+        }
+
+        match /cycles/{cycleId} {
+          allow get: if isValidId(profileId) && isValidId(cycleId) && (isOwner(userId) || isProfileMember(userId, profileId));
+          allow list: if isValidId(profileId) && (
+            isOwner(userId) ||
+            (hasVerifiedEmail() && ('sharedEmails' in resource.data) && (authEmailLower() in resource.data.sharedEmails))
+          );
+
+          allow create: if isValidId(profileId) &&
                            isValidId(cycleId) &&
+                           (isOwner(userId) || isProfileEditor(userId, profileId)) &&
+                           incoming().userId == userId &&
+                           incoming().profileId == profileId &&
+                           incoming().keys().hasAll(['userId', 'profileId', 'startDateEpochDay', 'flowIntensity', 'symptoms', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'profileId', 'startDateEpochDay', 'endDateEpochDay', 'flowIntensity', 'symptoms', 'notes', 'sharedEmails', 'createdAt', 'updatedAt']) &&
+                           isValidCycleEntry(incoming()) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           exists(profilePath(userId, profileId)) &&
+                           (isOwner(userId) || incoming().get('sharedEmails', []) == get(profilePath(userId, profileId)).data.get('sharedEmails', []));
+
+          allow update: if isValidId(profileId) &&
+                           isValidId(cycleId) &&
+                           (isOwner(userId) || isProfileEditor(userId, profileId)) &&
                            isValidCycleEntry(incoming()) &&
                            incoming().userId == existing().userId &&
                            incoming().profileId == existing().profileId &&
                            incoming().createdAt == existing().createdAt &&
                            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'endDateEpochDay', 'flowIntensity', 'symptoms', 'notes', 'updatedAt']);
+                           (
+                             (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'endDateEpochDay', 'flowIntensity', 'symptoms', 'notes', 'sharedEmails', 'updatedAt'])) ||
+                             (!isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'endDateEpochDay', 'flowIntensity', 'symptoms', 'notes', 'updatedAt']))
+                           );
 
-          allow delete: if isOwner(userId) && isValidId(profileId) && isValidId(cycleId);
+          allow delete: if isValidId(profileId) && isValidId(cycleId) && (isOwner(userId) || isProfileEditor(userId, profileId));
         }
       }
+    }
+
+    match /shares/{shareId} {
+      allow get, list: if isSignedIn() && (
+        existing().ownerUid == request.auth.uid ||
+        (('memberUid' in existing()) && existing().memberUid == request.auth.uid) ||
+        (hasVerifiedEmail() && existing().targetEmail == authEmailLower())
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       incoming().keys().hasAll(['ownerUid', 'ownerDisplayName', 'profileId', 'profileName', 'targetEmail', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerDisplayName', 'ownerEmail', 'profileId', 'profileName', 'targetEmail', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidProfileShare(incoming()) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       !('memberUid' in incoming()) &&
+                       (!hasVerifiedEmail() || incoming().targetEmail != authEmailLower()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(profilePath(request.auth.uid, incoming().profileId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       isValidProfileShare(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().profileId == existing().profileId &&
+                       incoming().targetEmail == existing().targetEmail &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (
+                           existing().ownerUid == request.auth.uid &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['role', 'profileName', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().status == 'PENDING' &&
+                           hasVerifiedEmail() &&
+                           authEmailLower() == existing().targetEmail &&
+                           incoming().status == 'ACTIVE' &&
+                           ('memberUid' in incoming()) &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'memberUid', 'memberDisplayName', 'updatedAt']) &&
+                           existsAfter(memberPath(existing().ownerUid, existing().profileId, request.auth.uid))
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       (
+                         existing().ownerUid == request.auth.uid ||
+                         (('memberUid' in existing()) && existing().memberUid == request.auth.uid) ||
+                         (hasVerifiedEmail() && existing().targetEmail == authEmailLower())
+                       );
     }
   }
 }

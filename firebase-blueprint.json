@@ -67,6 +67,11 @@
           "type": "string",
           "description": "Optional personal notes for this profile."
         },
+        "sharedEmails": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional list of up to 10 lowercase Google email addresses invited or active on this profile."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -89,6 +94,62 @@
         "updatedAt"
       ]
     },
+    "ProfileMember": {
+      "title": "ProfileMember",
+      "description": "Authoritative server-verified membership record granting an accepted user Viewer or Editor access to a WomanProfile.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Profile owner Firebase Auth UID."
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Parent WomanProfile document ID."
+        },
+        "memberUid": {
+          "type": "string",
+          "description": "Accepted member Firebase Auth UID."
+        },
+        "memberEmail": {
+          "type": "string",
+          "description": "Verified lowercase email of the member."
+        },
+        "memberDisplayName": {
+          "type": "string",
+          "description": "Optional display name of the member."
+        },
+        "shareId": {
+          "type": "string",
+          "description": "Corresponding ProfileShare document ID in /shares."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["VIEWER", "EDITOR"],
+          "description": "Access role granted to the member."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "profileId",
+        "memberUid",
+        "memberEmail",
+        "shareId",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "CycleEntry": {
       "title": "CycleEntry",
       "description": "Logged menstrual period entry used to compute fertile windows and ovulation dates.",
@@ -96,7 +157,7 @@
       "properties": {
         "userId": {
           "type": "string",
-          "description": "Owner Firebase Auth UID."
+          "description": "Profile owner Firebase Auth UID."
         },
         "profileId": {
           "type": "string",
@@ -116,12 +177,18 @@
           "description": "Menstrual flow intensity."
         },
         "symptoms": {
-          "type": "string",
+          "type": "array",
+          "items": { "type": "string" },
           "description": "List of up to 12 symptom labels."
         },
         "notes": {
           "type": "string",
           "description": "Optional cycle notes."
+        },
+        "sharedEmails": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional denormalized list of up to 10 lowercase shared emails matching the parent profile for zero-trust list queries."
         },
         "createdAt": {
           "type": "string",
@@ -143,6 +210,76 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ProfileShare": {
+      "title": "ProfileShare",
+      "description": "Top-level sharing invitation and active share link connecting a WomanProfile owner to an invited Google user.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "ownerDisplayName": {
+          "type": "string",
+          "description": "Owner display name shown on invitations."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Optional owner email address."
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Shared WomanProfile ID."
+        },
+        "profileName": {
+          "type": "string",
+          "description": "Display name of the shared profile."
+        },
+        "targetEmail": {
+          "type": "string",
+          "description": "Lowercase Google email address of the invited user."
+        },
+        "memberUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the invited user once accepted."
+        },
+        "memberDisplayName": {
+          "type": "string",
+          "description": "Optional display name of the accepted user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["VIEWER", "EDITOR"],
+          "description": "Permission level granted."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACTIVE"],
+          "description": "Invitation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerDisplayName",
+        "profileId",
+        "profileName",
+        "targetEmail",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -154,9 +291,17 @@
       "schema": { "$ref": "#/entities/WomanProfile" },
       "description": "Tracked women profiles belonging to the user."
     },
+    "/users/{userId}/profiles/{profileId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ProfileMember" },
+      "description": "Accepted shared-profile members and their server-enforced roles."
+    },
     "/users/{userId}/profiles/{profileId}/cycles/{cycleId}": {
       "schema": { "$ref": "#/entities/CycleEntry" },
       "description": "Menstrual period logs for a specific woman profile."
+    },
+    "/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/ProfileShare" },
+      "description": "Invitations and active profile-sharing links discoverable by owner or verified invitee email."
     }
   }
 }

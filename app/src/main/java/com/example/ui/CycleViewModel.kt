@@ -8,6 +8,10 @@ import com.example.R
 import com.example.data.CycleRepository
 import com.example.model.CycleEntry
 import com.example.model.FlowIntensity
+import com.example.model.ManagedProfile
+import com.example.model.ProfileShare
+import com.example.model.ShareRole
+import com.example.model.ShareStatus
 import com.example.model.SimpleDate
 import com.example.model.WomanProfile
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -39,10 +43,12 @@ sealed interface UiText {
 @OptIn(ExperimentalCoroutinesApi::class)
 class CycleViewModel(
     private val repository: CycleRepository,
-    private val currentUserId: String
+    private val currentUserId: String,
+    private val currentUserDisplayName: String,
+    private val currentUserEmail: String?
 ) : ViewModel() {
 
-    val profilesState: StateFlow<UiState<List<WomanProfile>>> = repository
+    private val ownedProfilesState: StateFlow<UiState<List<WomanProfile>>> = repository
         .observeProfiles(currentUserId)
         .map<List<WomanProfile>, UiState<List<WomanProfile>>> { UiState.Success(it) }
         .catch { error ->
@@ -60,25 +66,109 @@ class CycleViewModel(
             initialValue = UiState.Loading
         )
 
-    private val _selectedProfileId = MutableStateFlow<String?>(null)
-    val selectedProfileId: StateFlow<String?> = _selectedProfileId.asStateFlow()
+    private val outgoingSharesOrNull: StateFlow<List<ProfileShare>?> = repository
+        .observeOutgoingShares(currentUserId)
+        .map<List<ProfileShare>, List<ProfileShare>?> { it }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = null
+        )
 
-    val selectedProfile: StateFlow<WomanProfile?> = combine(profilesState, _selectedProfileId) { state, requestedId ->
+    val outgoingShares: StateFlow<List<ProfileShare>> = outgoingSharesOrNull
+        .map { it ?: emptyList() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+
+    private val incomingSharesState: StateFlow<List<ProfileShare>> = repository
+        .observeIncomingShares(currentUserEmail)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+
+    val pendingInvites: StateFlow<List<ProfileShare>> = incomingSharesState
+        .map { shares -> shares.filter { it.statusEnum == ShareStatus.PENDING } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+
+    val incomingActiveShares: StateFlow<List<ProfileShare>> = incomingSharesState
+        .map { shares -> shares.filter { it.statusEnum == ShareStatus.ACTIVE } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+
+    private val sharedProfilesState: StateFlow<List<ManagedProfile>> = incomingActiveShares
+        .flatMapLatest { active -> repository.observeSharedProfiles(active) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList()
+        )
+
+    val managedProfilesState: StateFlow<UiState<List<ManagedProfile>>> = combine(
+        ownedProfilesState,
+        sharedProfilesState
+    ) { ownedState, sharedList ->
+        when (ownedState) {
+            UiState.Loading -> UiState.Loading
+            is UiState.Error -> ownedState
+            is UiState.Success -> {
+                val ownedManaged = ownedState.data.map { profile ->
+                    ManagedProfile(
+                        profile = profile,
+                        ownerUid = currentUserId,
+                        ownerDisplayName = currentUserDisplayName,
+                        ownerEmail = currentUserEmail,
+                        ownedByCurrentUser = true,
+                        role = ShareRole.EDITOR
+                    )
+                }
+                UiState.Success(ownedManaged + sharedList)
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = UiState.Loading
+    )
+
+    private val _selectedProfileKey = MutableStateFlow<String?>(null)
+
+    val selectedManagedProfile: StateFlow<ManagedProfile?> = combine(
+        managedProfilesState,
+        _selectedProfileKey
+    ) { state, requestedKey ->
         val profiles = (state as? UiState.Success)?.data ?: return@combine null
         if (profiles.isEmpty()) return@combine null
-        profiles.firstOrNull { it.id == requestedId } ?: profiles.first()
+        profiles.firstOrNull { it.stableKey == requestedKey || it.profile.id == requestedKey }
+            ?: profiles.first()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         initialValue = null
     )
 
-    val cyclesState: StateFlow<UiState<List<CycleEntry>>> = selectedProfile
-        .flatMapLatest { profile ->
-            if (profile == null) {
+    val cyclesState: StateFlow<UiState<List<CycleEntry>>> = selectedManagedProfile
+        .flatMapLatest { managed ->
+            if (managed == null) {
                 flowOf<UiState<List<CycleEntry>>>(UiState.Success(emptyList()))
             } else {
-                repository.observeCycles(currentUserId, profile.id)
+                repository.observeCycles(
+                    ownerUid = managed.ownerUid,
+                    profileId = managed.profile.id,
+                    ownedByCurrentUser = managed.ownedByCurrentUser,
+                    currentUserEmail = currentUserEmail
+                )
                     .map<List<CycleEntry>, UiState<List<CycleEntry>>> { UiState.Success(it) }
                     .catch { error ->
                         val firestoreError = generateSequence(error) { it.cause }
@@ -110,14 +200,30 @@ class CycleViewModel(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
-    fun ensureAccountInitialized(displayName: String, email: String?) {
+    private val _isManagingShare = MutableStateFlow(false)
+    val isManagingShare: StateFlow<Boolean> = _isManagingShare.asStateFlow()
+
+    init {
         viewModelScope.launch {
-            repository.ensureUserAccount(displayName, email)
+            combine(ownedProfilesState, outgoingSharesOrNull) { ownedState, shares ->
+                val profiles = (ownedState as? UiState.Success)?.data
+                if (profiles != null && shares != null) profiles to shares else null
+            }.collect { pair ->
+                if (pair != null) {
+                    repository.reconcileStaleSharedEmails(currentUserId, pair.first, pair.second)
+                }
+            }
         }
     }
 
-    fun selectProfile(profileId: String) {
-        _selectedProfileId.value = profileId
+    fun ensureAccountInitialized() {
+        viewModelScope.launch {
+            repository.ensureUserAccount(currentUserDisplayName, currentUserEmail)
+        }
+    }
+
+    fun selectProfile(profileKey: String) {
+        _selectedProfileKey.value = profileKey
     }
 
     fun selectDay(epochDay: Long) {
@@ -172,7 +278,7 @@ class CycleViewModel(
             if (existingId.isNullOrBlank()) {
                 repository.createProfile(model)
                     .onSuccess { newId ->
-                        _selectedProfileId.value = newId
+                        _selectedProfileKey.value = "${currentUserId}_$newId"
                         _statusMessage.value = UiText.Resource(R.string.status_profile_created)
                         onSuccess()
                     }
@@ -199,8 +305,9 @@ class CycleViewModel(
         viewModelScope.launch {
             repository.deleteProfile(profileId)
                 .onSuccess {
-                    if (_selectedProfileId.value == profileId) {
-                        _selectedProfileId.value = null
+                    val key = "${currentUserId}_$profileId"
+                    if (_selectedProfileKey.value == key || _selectedProfileKey.value == profileId) {
+                        _selectedProfileKey.value = null
                     }
                     _statusMessage.value = UiText.Resource(R.string.status_profile_deleted)
                 }
@@ -212,7 +319,7 @@ class CycleViewModel(
     }
 
     fun saveCycleEntry(
-        profileId: String,
+        managedProfile: ManagedProfile,
         existingId: String?,
         startDateEpochDay: Long,
         endDateEpochDay: Long?,
@@ -224,9 +331,11 @@ class CycleViewModel(
         if (_isSaving.value) return
         viewModelScope.launch {
             _isSaving.value = true
+            val ownerUid = managedProfile.ownerUid
+            val profileId = managedProfile.profile.id
             val entry = CycleEntry(
                 id = existingId.orEmpty(),
-                userId = currentUserId,
+                userId = ownerUid,
                 profileId = profileId,
                 startDateEpochDay = startDateEpochDay,
                 endDateEpochDay = endDateEpochDay,
@@ -235,9 +344,14 @@ class CycleViewModel(
                 notes = notes?.trim()
             )
             val result = if (existingId.isNullOrBlank()) {
-                repository.addCycleEntry(profileId, entry)
+                repository.addCycleEntry(
+                    ownerUid = ownerUid,
+                    profileId = profileId,
+                    entry = entry,
+                    profileSharedEmails = managedProfile.profile.sharedEmails
+                )
             } else {
-                repository.updateCycleEntry(profileId, entry)
+                repository.updateCycleEntry(ownerUid, profileId, entry)
             }
             result
                 .onSuccess {
@@ -256,14 +370,113 @@ class CycleViewModel(
         }
     }
 
-    fun deleteCycleEntry(profileId: String, cycleId: String) {
+    fun deleteCycleEntry(managedProfile: ManagedProfile, cycleId: String) {
         viewModelScope.launch {
-            repository.deleteCycleEntry(profileId, cycleId)
+            repository.deleteCycleEntry(managedProfile.ownerUid, managedProfile.profile.id, cycleId)
                 .onSuccess { _statusMessage.value = UiText.Resource(R.string.status_cycle_deleted) }
                 .onFailure {
                     _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
                         ?: UiText.Resource(R.string.error_delete_cycle)
                 }
+        }
+    }
+
+    fun shareProfile(
+        profile: WomanProfile,
+        targetEmail: String,
+        role: ShareRole,
+        onSuccess: () -> Unit
+    ) {
+        if (_isManagingShare.value) return
+        viewModelScope.launch {
+            _isManagingShare.value = true
+            repository.shareProfileByEmail(
+                profile = profile,
+                ownerDisplayName = currentUserDisplayName,
+                ownerEmail = currentUserEmail,
+                targetEmail = targetEmail,
+                role = role
+            ).onSuccess {
+                _statusMessage.value = UiText.Resource(R.string.share_status_invited)
+                onSuccess()
+            }.onFailure {
+                _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                    ?: UiText.Resource(R.string.share_error_invite)
+            }
+            _isManagingShare.value = false
+        }
+    }
+
+    fun updateShareRole(share: ProfileShare, newRole: ShareRole) {
+        if (_isManagingShare.value) return
+        viewModelScope.launch {
+            _isManagingShare.value = true
+            repository.updateShareRole(share, newRole)
+                .onSuccess {
+                    _statusMessage.value = UiText.Resource(R.string.share_status_role_updated)
+                }
+                .onFailure {
+                    _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                        ?: UiText.Resource(R.string.share_error_update_role)
+                }
+            _isManagingShare.value = false
+        }
+    }
+
+    fun revokeShare(share: ProfileShare) {
+        if (_isManagingShare.value) return
+        viewModelScope.launch {
+            _isManagingShare.value = true
+            repository.revokeShare(share)
+                .onSuccess {
+                    _statusMessage.value = UiText.Resource(R.string.share_status_revoked)
+                }
+                .onFailure {
+                    _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                        ?: UiText.Resource(R.string.share_error_revoke)
+                }
+            _isManagingShare.value = false
+        }
+    }
+
+    fun acceptInvite(share: ProfileShare) {
+        if (_isManagingShare.value) return
+        viewModelScope.launch {
+            _isManagingShare.value = true
+            repository.acceptShare(
+                share = share,
+                memberDisplayName = currentUserDisplayName,
+                memberEmail = currentUserEmail
+            ).onSuccess {
+                _selectedProfileKey.value = "${share.ownerUid}_${share.profileId}"
+                _statusMessage.value = UiText.Resource(R.string.share_status_accepted)
+            }.onFailure {
+                _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                    ?: UiText.Resource(R.string.share_error_accept)
+            }
+            _isManagingShare.value = false
+        }
+    }
+
+    fun declineOrLeaveShare(share: ProfileShare, isLeaving: Boolean) {
+        if (_isManagingShare.value) return
+        viewModelScope.launch {
+            _isManagingShare.value = true
+            repository.declineOrLeaveShare(share)
+                .onSuccess {
+                    val key = "${share.ownerUid}_${share.profileId}"
+                    if (_selectedProfileKey.value == key) {
+                        _selectedProfileKey.value = null
+                    }
+                    _statusMessage.value = UiText.Resource(
+                        if (isLeaving) R.string.share_status_left else R.string.share_status_declined
+                    )
+                }
+                .onFailure {
+                    _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                        ?: UiText.Resource(R.string.share_error_leave)
+                }
+            _isManagingShare.value = false
         }
     }
 
