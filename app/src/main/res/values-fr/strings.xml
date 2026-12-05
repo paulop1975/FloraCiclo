@@ -257,6 +257,7 @@
     <string name="share_status_declined">Invitation refusée.</string>
     <string name="share_status_left">Vous avez quitté le profil partagé.</string>
     <string name="share_error_leave">Impossible de traiter la demande.</string>
+    <string name="action_share_short">Partager</string>
     <string name="share_button_cd">Partager le profil</string>
     <string name="share_badge_count">%1$d partage(s)</string>
     <string name="share_pending_invites_title">Invitations Reçues</string>

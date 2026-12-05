@@ -257,6 +257,7 @@
     <string name="share_status_declined">Invite declined.</string>
     <string name="share_status_left">Left shared profile.</string>
     <string name="share_error_leave">Could not process request.</string>
+    <string name="action_share_short">Share</string>
     <string name="share_button_cd">Share profile</string>
     <string name="share_badge_count">%1$d share(s)</string>
     <string name="share_pending_invites_title">Received Invites</string>

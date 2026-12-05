@@ -257,6 +257,7 @@
     <string name="share_status_declined">Convite recusado.</string>
     <string name="share_status_left">Saiu do perfil partilhado.</string>
     <string name="share_error_leave">Não foi possível processar o pedido.</string>
+    <string name="action_share_short">Partilhar</string>
     <string name="share_button_cd">Partilhar perfil</string>
     <string name="share_badge_count">%1$d partilha(s)</string>
     <string name="share_pending_invites_title">Convites Recebidos</string>

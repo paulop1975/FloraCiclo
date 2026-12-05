@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
@@ -415,6 +416,11 @@ private fun AuthenticatedMainContent(
                         isLockEnabled = lockConfig.isLockEnabled,
                         includeStartInset = !useNavRail,
                         onSelectProfile = { viewModel.selectProfile(it.stableKey) },
+                        onShareActiveProfileClick = {
+                            selectedManagedProfile?.takeIf { it.ownedByCurrentUser }?.let { managed ->
+                                sharingProfile = managed.profile
+                            }
+                        },
                         onAddProfileClick = {
                             editingProfile = null
                             showProfileEditor = true
@@ -667,6 +673,7 @@ private fun FloraTopHeader(
     isLockEnabled: Boolean,
     includeStartInset: Boolean,
     onSelectProfile: (ManagedProfile) -> Unit,
+    onShareActiveProfileClick: () -> Unit,
     onAddProfileClick: () -> Unit,
     onLockNow: () -> Unit
 ) {
@@ -695,6 +702,20 @@ private fun FloraTopHeader(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selectedProfile?.ownedByCurrentUser == true) {
+                    IconButton(
+                        onClick = onShareActiveProfileClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("header_share_profile_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = appString(R.string.share_button_cd),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 if (isLockEnabled) {
                     IconButton(
                         onClick = onLockNow,

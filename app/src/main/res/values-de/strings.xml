@@ -257,6 +257,7 @@
     <string name="share_status_declined">Einladung abgelehnt.</string>
     <string name="share_status_left">Geteiltes Profil verlassen.</string>
     <string name="share_error_leave">Anfrage konnte nicht verarbeitet werden.</string>
+    <string name="action_share_short">Teilen</string>
     <string name="share_button_cd">Profil teilen</string>
     <string name="share_badge_count">%1$d Freigabe(n)</string>
     <string name="share_pending_invites_title">Erhaltene Einladungen</string>
