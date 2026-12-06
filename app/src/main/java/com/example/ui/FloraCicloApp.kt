@@ -1,5 +1,9 @@
 package com.example.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,6 +108,7 @@ import com.example.model.CycleEntry
 import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
 import com.example.model.WomanProfile
+import com.example.notifications.InviteNotificationHelper
 import com.example.ui.theme.FloraCicloTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -130,7 +135,10 @@ private val TopDestinations = listOf(
 )
 
 @Composable
-fun FloraCicloApp(auth: FirebaseAuth = Firebase.auth) {
+fun FloraCicloApp(
+    openInvitesTrigger: Int = 0,
+    auth: FirebaseAuth = Firebase.auth
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefsManager = remember(context) { AppPreferencesManager(context.applicationContext) }
@@ -158,6 +166,9 @@ fun FloraCicloApp(auth: FirebaseAuth = Firebase.auth) {
 
             val user = currentUser
             if (user == null) {
+                LaunchedEffect(Unit) {
+                    InviteNotificationHelper.cancelPeriodicInviteCheck(context.applicationContext)
+                }
                 AuthScreen(
                     currentLanguage = appPreferences.language,
                     onSelectLanguage = { lang ->
@@ -173,11 +184,15 @@ fun FloraCicloApp(auth: FirebaseAuth = Firebase.auth) {
                         userDisplayName = user.displayName ?: appString(R.string.default_user_name),
                         userEmail = user.email,
                         appPreferences = appPreferences,
+                        openInvitesTrigger = openInvitesTrigger,
                         onSelectLanguage = { lang ->
                             scope.launch { prefsManager.setLanguage(lang) }
                         },
                         onSelectThemeMode = { mode ->
                             scope.launch { prefsManager.setThemeMode(mode) }
+                        },
+                        onMarkNotificationPromptShown = {
+                            scope.launch { prefsManager.markNotificationPromptShown() }
                         }
                     )
                 }
@@ -192,8 +207,10 @@ private fun AuthenticatedSessionGate(
     userDisplayName: String,
     userEmail: String?,
     appPreferences: AppPreferences,
+    openInvitesTrigger: Int,
     onSelectLanguage: (AppLanguage) -> Unit,
-    onSelectThemeMode: (AppThemeMode) -> Unit
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onMarkNotificationPromptShown: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -261,8 +278,10 @@ private fun AuthenticatedSessionGate(
             lockConfig = lockConfig,
             lockManager = lockManager,
             appPreferences = appPreferences,
+            openInvitesTrigger = openInvitesTrigger,
             onSelectLanguage = onSelectLanguage,
             onSelectThemeMode = onSelectThemeMode,
+            onMarkNotificationPromptShown = onMarkNotificationPromptShown,
             onLockNow = { isSessionUnlocked = false },
             onSignOut = { signOut(credentialManager, scope) }
         )
@@ -277,11 +296,14 @@ private fun AuthenticatedMainContent(
     lockConfig: PrivacyLockConfig,
     lockManager: PrivacyLockManager,
     appPreferences: AppPreferences,
+    openInvitesTrigger: Int,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
+    onMarkNotificationPromptShown: () -> Unit,
     onLockNow: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    val context = LocalContext.current
     val resources = LocalAppResources.current
     val viewModel: CycleViewModel = viewModel(
         key = "${uid}_${userEmail.orEmpty()}",
@@ -329,6 +351,36 @@ private fun AuthenticatedMainContent(
         viewModel.clearStatusMessage()
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            InviteNotificationHelper.ensureChannel(context.applicationContext, resources)
+            InviteNotificationHelper.schedulePeriodicInviteCheck(context.applicationContext)
+        }
+    }
+
+    LaunchedEffect(uid, appPreferences.hasShownNotificationPrompt) {
+        InviteNotificationHelper.schedulePeriodicInviteCheck(context.applicationContext)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !InviteNotificationHelper.hasNotificationPermission(context) &&
+            !appPreferences.hasShownNotificationPrompt
+        ) {
+            onMarkNotificationPromptShown()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    LaunchedEffect(pendingInvites, resources) {
+        if (pendingInvites.isNotEmpty()) {
+            InviteNotificationHelper.notifyPendingInvites(
+                context = context.applicationContext,
+                invites = pendingInvites,
+                resources = resources
+            )
+        }
+    }
+
     var showProfileEditor by remember { mutableStateOf(false) }
     var editingProfile by remember { mutableStateOf<WomanProfile?>(null) }
     var sharingProfile by remember { mutableStateOf<WomanProfile?>(null) }
@@ -340,6 +392,20 @@ private fun AuthenticatedMainContent(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_TODAY
+
+    var handledInvitesTrigger by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(openInvitesTrigger) {
+        if (openInvitesTrigger > handledInvitesTrigger) {
+            handledInvitesTrigger = openInvitesTrigger
+            navController.navigate(ROUTE_PROFILES) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     val bgBrush = Brush.verticalGradient(
         colors = listOf(
@@ -650,6 +716,7 @@ private fun AuthenticatedMainContent(
         ShareProfileSheet(
             profile = shareTarget,
             shares = outgoingShares,
+            ownerDisplayName = userDisplayName,
             currentUserEmail = userEmail,
             isBusy = isManagingShare,
             onDismiss = { sharingProfile = null },

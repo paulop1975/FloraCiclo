@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,10 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PersonRemove
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,9 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -47,9 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import com.example.R
@@ -65,6 +73,7 @@ private val EmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 fun ShareProfileSheet(
     profile: WomanProfile,
     shares: List<ProfileShare>,
+    ownerDisplayName: String,
     currentUserEmail: String?,
     isBusy: Boolean,
     onDismiss: () -> Unit,
@@ -76,7 +85,9 @@ fun ShareProfileSheet(
     var emailInput by remember(profile.id) { mutableStateOf("") }
     var selectedRole by remember(profile.id) { mutableStateOf(ShareRole.VIEWER) }
     var localError by remember(profile.id) { mutableStateOf<String?>(null) }
+    var lastInvitedTarget by remember(profile.id) { mutableStateOf<Pair<String, ShareRole>?>(null) }
 
+    val context = LocalContext.current
     val resources = LocalAppResources.current
     val profileShares = remember(shares, profile.id) {
         shares.filter { it.profileId == profile.id }
@@ -215,9 +226,11 @@ fun ShareProfileSheet(
                             localError = resources.getString(R.string.share_error_self_email)
                         }
                         else -> {
-                            onInvite(normalized, selectedRole) {
+                            val roleSnapshot = selectedRole
+                            onInvite(normalized, roleSnapshot) {
                                 emailInput = ""
                                 localError = null
+                                lastInvitedTarget = normalized to roleSnapshot
                             }
                         }
                     }
@@ -237,13 +250,145 @@ fun ShareProfileSheet(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Outlined.Send,
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(appString(R.string.share_send_invite))
+            }
+
+            AnimatedVisibility(visible = lastInvitedTarget != null) {
+                lastInvitedTarget?.let { (invitedEmail, invitedRole) ->
+                    val roleLabel = appString(invitedRole.labelRes)
+                    val subject = InviteShareIntentHelper.buildInviteSubject(resources, profile.name)
+                    val body = InviteShareIntentHelper.buildInviteBody(
+                        resources = resources,
+                        ownerName = ownerDisplayName,
+                        profileName = profile.name,
+                        roleLabel = roleLabel,
+                        targetEmail = invitedEmail
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
+                            .testTag("share_post_invite_card")
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = appString(R.string.share_invite_ready_title, invitedEmail),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = appString(R.string.share_invite_ready_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        InviteShareIntentHelper.openWhatsAppInvite(
+                                            context = context,
+                                            resources = resources,
+                                            subject = subject,
+                                            body = body
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("share_whatsapp_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.Chat,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = appString(R.string.share_send_whatsapp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        InviteShareIntentHelper.openEmailInvite(
+                                            context = context,
+                                            resources = resources,
+                                            targetEmail = invitedEmail,
+                                            subject = subject,
+                                            body = body
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("share_email_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Email,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = appString(R.string.share_send_email),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            TextButton(
+                                onClick = {
+                                    InviteShareIntentHelper.openChooserInvite(
+                                        context = context,
+                                        resources = resources,
+                                        subject = subject,
+                                        body = body
+                                    )
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("share_other_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(appString(R.string.share_send_other))
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -265,9 +410,43 @@ fun ShareProfileSheet(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     profileShares.forEach { share ->
+                        val roleLabel = appString(share.roleEnum.labelRes)
+                        val subject = InviteShareIntentHelper.buildInviteSubject(resources, profile.name)
+                        val body = InviteShareIntentHelper.buildInviteBody(
+                            resources = resources,
+                            ownerName = ownerDisplayName,
+                            profileName = profile.name,
+                            roleLabel = roleLabel,
+                            targetEmail = share.targetEmail
+                        )
                         ShareRecipientRow(
                             share = share,
                             isBusy = isBusy,
+                            onSendWhatsApp = {
+                                InviteShareIntentHelper.openWhatsAppInvite(
+                                    context = context,
+                                    resources = resources,
+                                    subject = subject,
+                                    body = body
+                                )
+                            },
+                            onSendEmail = {
+                                InviteShareIntentHelper.openEmailInvite(
+                                    context = context,
+                                    resources = resources,
+                                    targetEmail = share.targetEmail,
+                                    subject = subject,
+                                    body = body
+                                )
+                            },
+                            onSendOther = {
+                                InviteShareIntentHelper.openChooserInvite(
+                                    context = context,
+                                    resources = resources,
+                                    subject = subject,
+                                    body = body
+                                )
+                            },
                             onToggleRole = { newRole -> onUpdateRole(share, newRole) },
                             onRevoke = { onRevoke(share) }
                         )
@@ -284,6 +463,9 @@ fun ShareProfileSheet(
 private fun ShareRecipientRow(
     share: ProfileShare,
     isBusy: Boolean,
+    onSendWhatsApp: () -> Unit,
+    onSendEmail: () -> Unit,
+    onSendOther: () -> Unit,
     onToggleRole: (ShareRole) -> Unit,
     onRevoke: () -> Unit
 ) {
@@ -337,6 +519,22 @@ private fun ShareRecipientRow(
                     }
                 }
 
+                if (share.statusEnum == ShareStatus.PENDING) {
+                    IconButton(
+                        onClick = onSendOther,
+                        enabled = !isBusy,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("resend_share_invite_${share.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = appString(R.string.share_resend_invite_cd),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
                 IconButton(
                     onClick = onRevoke,
                     enabled = !isBusy,
@@ -363,6 +561,57 @@ private fun ShareRecipientRow(
                         },
                         label = { Text(appString(roleOption.labelRes)) }
                     )
+                }
+            }
+
+            if (share.statusEnum == ShareStatus.PENDING) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onSendWhatsApp,
+                        enabled = !isBusy,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("row_whatsapp_${share.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Chat,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = appString(R.string.share_send_whatsapp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onSendEmail,
+                        enabled = !isBusy,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("row_email_${share.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Email,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = appString(R.string.share_send_email),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

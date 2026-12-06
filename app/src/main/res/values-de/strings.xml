@@ -272,4 +272,21 @@
     <string name="share_leave_confirm">Verlassen</string>
     <string name="share_banner_shared_fmt">Geteilt von %1$s · %2$s</string>
     <string name="share_readonly_calendar_note">Profil im Nur-Lese-Modus.</string>
+    <string name="share_invite_ready_title">Einladung für %1$s erstellt</string>
+    <string name="share_invite_ready_subtitle">Benachrichtige die Person direkt per WhatsApp oder E-Mail, damit sie die Einladung in der App annimmt.</string>
+    <string name="share_send_whatsapp">WhatsApp</string>
+    <string name="share_send_email">E-Mail</string>
+    <string name="share_send_other">Andere Apps</string>
+    <string name="share_resend_invite_cd">Einladungs-Hinweis senden</string>
+    <string name="share_invite_message_subject">FloraCiclo Einladung · Profil %1$s</string>
+    <string name="share_invite_message_body">Hallo! %1$s hat das Profil „%2$s“ auf FloraCiclo mit dir geteilt (%3$s).\n\nÖffne FloraCiclo mit deinem Google-Konto (%4$s) und schaue im Tab Profile nach, um die Einladung anzunehmen.</string>
+    <string name="share_no_app_error">Auf diesem Gerät wurde keine passende App gefunden.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_invites_name">Geteilte Einladungen</string>
+    <string name="notification_channel_invites_desc">Hinweise, wenn jemand ein Profil auf FloraCiclo mit dir teilt</string>
+    <string name="notification_invite_title">Neue Einladung · %1$s</string>
+    <string name="notification_invite_body">%1$s hat dieses Profil mit dir geteilt (%2$s). Tippe zum Annehmen oder Ablehnen.</string>
+    <string name="notification_invites_multi_title">%1$d neue FloraCiclo-Einladungen</string>
+    <string name="notification_invites_multi_body">Geteilte Profile: %1$s. Tippe zum Antworten.</string>
 </resources>

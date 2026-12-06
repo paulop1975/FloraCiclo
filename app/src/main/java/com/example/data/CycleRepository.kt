@@ -269,23 +269,24 @@ class CycleRepository(
 
             val sharesSnapshot = db.collection("shares")
                 .whereEqualTo("ownerUid", uid)
-                .whereEqualTo("profileId", profile.id)
                 .get()
                 .await()
 
             val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
             ops.add { batch -> batch.update(docRef, profile.toUpdateMap()) }
-            sharesSnapshot.documents.forEach { shareDoc ->
-                ops.add { batch ->
-                    batch.update(
-                        shareDoc.reference,
-                        mapOf(
-                            "profileName" to safeName,
-                            "updatedAt" to FieldValue.serverTimestamp()
+            sharesSnapshot.documents
+                .filter { it.getString("profileId") == profile.id }
+                .forEach { shareDoc ->
+                    ops.add { batch ->
+                        batch.update(
+                            shareDoc.reference,
+                            mapOf(
+                                "profileName" to safeName,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
                         )
-                    )
+                    }
                 }
-            }
             commitBatchOperations(ops)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -309,14 +310,15 @@ class CycleRepository(
             val membersSnapshot = profileRef.collection("members").get().await()
             val sharesSnapshot = db.collection("shares")
                 .whereEqualTo("ownerUid", uid)
-                .whereEqualTo("profileId", profileId)
                 .get()
                 .await()
 
             val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
             cyclesSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
             membersSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
-            sharesSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
+            sharesSnapshot.documents
+                .filter { it.getString("profileId") == profileId }
+                .forEach { doc -> ops.add { it.delete(doc.reference) } }
             ops.add { it.delete(profileRef) }
             commitBatchOperations(ops)
             Result.success(Unit)
@@ -469,12 +471,13 @@ class CycleRepository(
 
             val existingSharesSnap = db.collection("shares")
                 .whereEqualTo("ownerUid", uid)
-                .whereEqualTo("profileId", profile.id)
                 .get()
                 .await()
 
-            val existingShareDoc = existingSharesSnap.documents.firstOrNull { it.id == shareId }
-            val existingEmails = existingSharesSnap.documents
+            val profileShareDocs = existingSharesSnap.documents
+                .filter { it.getString("profileId") == profile.id }
+            val existingShareDoc = profileShareDocs.firstOrNull { it.id == shareId }
+            val existingEmails = profileShareDocs
                 .mapNotNull { it.getString("targetEmail")?.trim()?.lowercase() }
             val updatedEmails = (existingEmails + normalizedTarget).distinct()
             require(updatedEmails.size <= MAX_SHARED_EMAILS) {
@@ -587,11 +590,10 @@ class CycleRepository(
 
             val remainingSnap = db.collection("shares")
                 .whereEqualTo("ownerUid", uid)
-                .whereEqualTo("profileId", share.profileId)
                 .get()
                 .await()
             val remainingEmails = remainingSnap.documents
-                .filter { it.id != share.id }
+                .filter { it.getString("profileId") == share.profileId && it.id != share.id }
                 .mapNotNull { it.getString("targetEmail")?.trim()?.lowercase() }
                 .distinct()
                 .take(MAX_SHARED_EMAILS)
