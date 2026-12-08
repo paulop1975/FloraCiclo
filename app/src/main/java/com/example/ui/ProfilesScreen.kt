@@ -92,6 +92,7 @@ import com.example.data.PrivacyLockManager
 import com.example.model.ManagedProfile
 import com.example.model.ProfileShare
 import com.example.model.WomanProfile
+import com.example.updater.SettingsUpdateBlock
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -390,6 +391,8 @@ fun ProfilesScreen(
                                 )
                             }
                         }
+
+                        SettingsUpdateBlock()
                     }
                 }
             }

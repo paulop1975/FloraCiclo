@@ -93,6 +93,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.BuildConfig
 import com.example.R
 import com.example.auth.AuthScreen
 import com.example.auth.PrivacyLockScreen
@@ -110,6 +111,10 @@ import com.example.model.SimpleDate
 import com.example.model.WomanProfile
 import com.example.notifications.InviteNotificationHelper
 import com.example.ui.theme.FloraCicloTheme
+import com.example.updater.AppReleaseInfo
+import com.example.updater.AppUpdateDialog
+import com.example.updater.AppUpdateManager
+import com.example.updater.UpdateCheckResult
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -154,6 +159,19 @@ fun FloraCicloApp(
 
     CompositionLocalProvider(LocalAppResources provides localizedResources) {
         FloraCicloTheme(darkTheme = isDarkTheme) {
+            var hasCheckedAutoUpdate by rememberSaveable { mutableStateOf(false) }
+            var autoAvailableRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+
+            LaunchedEffect(Unit) {
+                if (!hasCheckedAutoUpdate) {
+                    hasCheckedAutoUpdate = true
+                    val result = AppUpdateManager.checkForUpdate(BuildConfig.VERSION_CODE)
+                    if (result is UpdateCheckResult.Available) {
+                        autoAvailableRelease = result.release
+                    }
+                }
+            }
+
             var currentUser by remember { mutableStateOf<FirebaseUser?>(auth.currentUser) }
 
             DisposableEffect(auth) {
@@ -196,6 +214,13 @@ fun FloraCicloApp(
                         }
                     )
                 }
+            }
+
+            autoAvailableRelease?.let { release ->
+                AppUpdateDialog(
+                    release = release,
+                    onDismiss = { autoAvailableRelease = null }
+                )
             }
         }
     }

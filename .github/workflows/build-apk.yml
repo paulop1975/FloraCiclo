@@ -2,7 +2,12 @@ name: Build FloraCiclo APK
 
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -75,11 +80,19 @@ jobs:
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:' >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Calculate Version
+        id: ver
+        run: |
+          CODE=$((GITHUB_RUN_NUMBER + 10))
+          NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
       - name: Build Debug APK
         run: |
           set -o pipefail
           gradle --version
-          if ! gradle :app:assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2560m -Dfile.encoding=UTF-8" --stacktrace 2>&1 | tee gradle-build.log; then
+          if ! gradle :app:assembleDebug -PappVersionCode=${{ steps.ver.outputs.code }} -PappVersionName=${{ steps.ver.outputs.name }} --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2560m -Dfile.encoding=UTF-8" --stacktrace 2>&1 | tee gradle-build.log; then
             echo "## Erro na compilação Gradle" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 80 gradle-build.log >> "$GITHUB_STEP_SUMMARY"
@@ -104,3 +117,24 @@ jobs:
           name: FloraCiclo-APK
           path: FloraCiclo.apk
           if-no-files-found: error
+
+      - name: Generate version.json
+        run: |
+          cat <<EOF > version.json
+          {
+            "versionCode": ${{ steps.ver.outputs.code }},
+            "versionName": "${{ steps.ver.outputs.name }}",
+            "downloadUrl": "https://github.com/paulop1975/FloraCiclo/releases/latest/download/FloraCiclo.apk",
+            "releasePageUrl": "https://github.com/paulop1975/FloraCiclo/releases/latest"
+          }
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: FloraCiclo v${{ steps.ver.outputs.name }}
+          generate_release_notes: true
+          files: |
+            FloraCiclo.apk
+            version.json

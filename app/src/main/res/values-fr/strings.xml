@@ -289,4 +289,18 @@
     <string name="notification_invite_body">%1$s a partagé ce profil avec vous (%2$s). Touchez pour accepter ou refuser.</string>
     <string name="notification_invites_multi_title">%1$d nouvelles invitations FloraCiclo</string>
     <string name="notification_invites_multi_body">Profils partagés : %1$s. Touchez pour répondre.</string>
+
+    <!-- App Updates -->
+    <string name="update_section_title">Mises à jour</string>
+    <string name="update_current_version">Version installée : %1$s</string>
+    <string name="update_check_button">Rechercher des mises à jour</string>
+    <string name="update_checking">Vérification…</string>
+    <string name="update_up_to_date">Vous avez déjà la dernière version (%1$s).</string>
+    <string name="update_check_error">Impossible de vérifier les mises à jour.</string>
+    <string name="update_available_title">Nouvelle version disponible</string>
+    <string name="update_available_message">La version %1$s de FloraCiclo est disponible (vous avez la %2$s).</string>
+    <string name="update_browser_note">Le lien officiel FloraCiclo.apk s\'ouvrira dans votre navigateur pour télécharger et installer par-dessus la version actuelle.</string>
+    <string name="update_action_open_download">Télécharger la mise à jour</string>
+    <string name="update_action_later">Plus tard</string>
+    <string name="update_no_browser_error">Impossible d\'ouvrir un navigateur sur cet appareil.</string>
 </resources>
