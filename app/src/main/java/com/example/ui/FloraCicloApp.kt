@@ -165,7 +165,10 @@ fun FloraCicloApp(
             LaunchedEffect(Unit) {
                 if (!hasCheckedAutoUpdate) {
                     hasCheckedAutoUpdate = true
-                    val result = AppUpdateManager.checkForUpdate(BuildConfig.VERSION_CODE)
+                    val result = AppUpdateManager.checkForUpdate(
+                        currentVersionCode = BuildConfig.VERSION_CODE,
+                        currentVersionName = BuildConfig.VERSION_NAME
+                    )
                     if (result is UpdateCheckResult.Available) {
                         autoAvailableRelease = result.release
                     }

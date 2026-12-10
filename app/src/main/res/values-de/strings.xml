@@ -297,6 +297,8 @@
     <string name="update_checking">Suche läuft…</string>
     <string name="update_up_to_date">Du hast bereits die neueste Version (%1$s).</string>
     <string name="update_check_error">Updates konnten nicht geprüft werden.</string>
+    <string name="update_check_error_404">Updates konnten nicht geprüft werden (HTTP 404). Prüfe, ob das GitHub-Repository öffentlich ist und ein veröffentlichtes Release hat.</string>
+    <string name="update_check_error_detail">Updates konnten nicht geprüft werden (%1$s).</string>
     <string name="update_available_title">Neue Version verfügbar</string>
     <string name="update_available_message">FloraCiclo Version %1$s ist verfügbar (aktuell: %2$s).</string>
     <string name="update_browser_note">Der offizielle Link zu FloraCiclo.apk wird im Browser geöffnet, um die neue Version herunterzuladen und über die aktuelle zu installieren.</string>

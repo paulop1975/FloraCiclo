@@ -297,6 +297,8 @@
     <string name="update_checking">A verificar…</string>
     <string name="update_up_to_date">Já tem a versão mais recente (%1$s).</string>
     <string name="update_check_error">Não foi possível verificar atualizações.</string>
+    <string name="update_check_error_404">Não foi possível verificar atualizações (HTTP 404). Confirme se o repositório no GitHub está público e com uma release publicada.</string>
+    <string name="update_check_error_detail">Não foi possível verificar atualizações (%1$s).</string>
     <string name="update_available_title">Nova versão disponível</string>
     <string name="update_available_message">Está disponível a versão %1$s do FloraCiclo (tem a %2$s).</string>
     <string name="update_browser_note">O link oficial do FloraCiclo.apk será aberto no navegador para transferir e instalar por cima da versão atual.</string>

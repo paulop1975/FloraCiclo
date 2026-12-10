@@ -160,7 +160,7 @@ fun SettingsUpdateBlock() {
             feedbackIsError = false
             isChecking = true
             scope.launch {
-                when (val result = AppUpdateManager.checkForUpdate(BuildConfig.VERSION_CODE)) {
+                when (val result = AppUpdateManager.checkForUpdate(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)) {
                     is UpdateCheckResult.Available -> {
                         availableRelease = result.release
                     }
@@ -171,9 +171,16 @@ fun SettingsUpdateBlock() {
                             BuildConfig.VERSION_NAME
                         )
                     }
-                    UpdateCheckResult.Error -> {
+                    is UpdateCheckResult.Error -> {
                         feedbackIsError = true
-                        feedback = resources.getString(R.string.update_check_error)
+                        feedback = when {
+                            result.httpCode == 404 -> resources.getString(R.string.update_check_error_404)
+                            !result.detail.isNullOrBlank() -> resources.getString(
+                                R.string.update_check_error_detail,
+                                result.detail
+                            )
+                            else -> resources.getString(R.string.update_check_error)
+                        }
                     }
                 }
                 isChecking = false
