@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 
-private const val DEVELOPER_FEEDBACK_EMAIL = "paulop1975@gmail.com"
+private const val DEVELOPER_FEEDBACK_EMAIL = "floraciclo@protonmail.com"
 private const val DEVELOPER_FEEDBACK_SUBJECT = "Nova sugestão FloraCiclo"
 private val FeedbackEmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
