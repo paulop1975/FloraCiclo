@@ -303,4 +303,17 @@
     <string name="update_action_open_download">Download update</string>
     <string name="update_action_later">Later</string>
     <string name="update_no_browser_error">Could not open a web browser on this device.</string>
+
+    <!-- Suggestion & Feedback -->
+    <string name="feedback_section_title">Suggestion &amp; Feedback</string>
+    <string name="feedback_section_subtitle">Share ideas for improvements or report any issue directly to the developer.</string>
+    <string name="feedback_email_label">Your email address</string>
+    <string name="feedback_email_hint">example@gmail.com</string>
+    <string name="feedback_message_label">Your suggestion</string>
+    <string name="feedback_message_hint">Write your suggestion or feedback here…</string>
+    <string name="feedback_send_button">Send suggestion</string>
+    <string name="feedback_error_email">Enter a valid email address.</string>
+    <string name="feedback_error_empty_message">Please write your suggestion before sending.</string>
+    <string name="feedback_error_no_email_app">No email app was found on this device.</string>
+    <string name="feedback_status_opened">Email app opened to finish sending.</string>
 </resources>

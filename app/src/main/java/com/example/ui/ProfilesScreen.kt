@@ -649,6 +649,11 @@ fun ProfilesScreen(
                 }
             }
 
+            // Suggestion & Feedback Card
+            item {
+                FeedbackSectionCard(defaultEmail = userEmail.orEmpty())
+            }
+
             // Connected Google Account Card
             item {
                 Surface(

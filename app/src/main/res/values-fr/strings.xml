@@ -303,4 +303,17 @@
     <string name="update_action_open_download">Télécharger la mise à jour</string>
     <string name="update_action_later">Plus tard</string>
     <string name="update_no_browser_error">Impossible d\'ouvrir un navigateur sur cet appareil.</string>
+
+    <!-- Suggestion & Feedback -->
+    <string name="feedback_section_title">Suggestions et Avis</string>
+    <string name="feedback_section_subtitle">Partagez vos idées d\'amélioration ou signalez tout problème directement au développeur.</string>
+    <string name="feedback_email_label">Votre adresse e-mail</string>
+    <string name="feedback_email_hint">exemple@gmail.com</string>
+    <string name="feedback_message_label">Votre suggestion</string>
+    <string name="feedback_message_hint">Écrivez ici votre suggestion ou commentaire…</string>
+    <string name="feedback_send_button">Envoyer la suggestion</string>
+    <string name="feedback_error_email">Saisissez une adresse e-mail valide.</string>
+    <string name="feedback_error_empty_message">Veuillez écrire votre suggestion avant d\'envoyer.</string>
+    <string name="feedback_error_no_email_app">Aucune application de messagerie trouvée sur cet appareil.</string>
+    <string name="feedback_status_opened">Application de messagerie ouverte pour finaliser l\'envoi.</string>
 </resources>

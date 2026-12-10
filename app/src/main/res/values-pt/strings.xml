@@ -303,4 +303,17 @@
     <string name="update_action_open_download">Transferir atualização</string>
     <string name="update_action_later">Mais tarde</string>
     <string name="update_no_browser_error">Não foi possível abrir o navegador neste dispositivo.</string>
+
+    <!-- Suggestion & Feedback -->
+    <string name="feedback_section_title">Sugestão e Feedback</string>
+    <string name="feedback_section_subtitle">Partilhe ideias de melhoria ou reporte qualquer dificuldade diretamente para o programador.</string>
+    <string name="feedback_email_label">O seu endereço de e-mail</string>
+    <string name="feedback_email_hint">exemplo@gmail.com</string>
+    <string name="feedback_message_label">A sua sugestão</string>
+    <string name="feedback_message_hint">Escreva aqui a sua sugestão ou opinião…</string>
+    <string name="feedback_send_button">Enviar sugestão</string>
+    <string name="feedback_error_email">Introduza um endereço de e-mail válido.</string>
+    <string name="feedback_error_empty_message">Escreva a sua sugestão antes de enviar.</string>
+    <string name="feedback_error_no_email_app">Não foi encontrada nenhuma aplicação de e-mail neste dispositivo.</string>
+    <string name="feedback_status_opened">Aplicação de e-mail aberta para concluir o envio.</string>
 </resources>
