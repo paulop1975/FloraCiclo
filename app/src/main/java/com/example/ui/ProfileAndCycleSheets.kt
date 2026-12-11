@@ -256,6 +256,7 @@ fun CycleEditorSheet(
     profileName: String,
     defaultPeriodLength: Int,
     initialStartEpochDay: Long,
+    initialEndEpochDay: Long = SimpleDate.todayEpochDay(),
     existingEntry: CycleEntry?,
     isClosingPeriod: Boolean = false,
     currentLanguage: AppLanguage,
@@ -278,10 +279,10 @@ fun CycleEditorSheet(
     var hasEndDate by remember(existingEntry, isClosingPeriod) {
         mutableStateOf(isClosingPeriod || existingEntry?.endDateEpochDay != null)
     }
-    var endEpoch by remember(existingEntry, initialStartEpochDay, isClosingPeriod) {
+    var endEpoch by remember(existingEntry, initialStartEpochDay, initialEndEpochDay, isClosingPeriod) {
         mutableLongStateOf(
             if (isClosingPeriod) {
-                SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+                initialEndEpochDay.coerceIn(startEpoch, startEpoch + 20L)
             } else {
                 existingEntry?.endDateEpochDay ?: (startEpoch + (defaultPeriodLength - 1).coerceAtLeast(0))
             }
@@ -481,6 +482,7 @@ fun CycleEditorSheet(
 fun TpmEditorSheet(
     profileName: String,
     initialStartEpochDay: Long,
+    initialEndEpochDay: Long = SimpleDate.todayEpochDay(),
     existingEntry: TpmEntry?,
     isClosingTpm: Boolean = false,
     currentLanguage: AppLanguage,
@@ -502,12 +504,12 @@ fun TpmEditorSheet(
     var hasEndDate by remember(existingEntry, isClosingTpm) {
         mutableStateOf(isClosingTpm || existingEntry?.endDateEpochDay != null)
     }
-    var endEpoch by remember(existingEntry, initialStartEpochDay, isClosingTpm) {
+    var endEpoch by remember(existingEntry, initialStartEpochDay, initialEndEpochDay, isClosingTpm) {
         mutableLongStateOf(
             if (isClosingTpm) {
-                SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+                initialEndEpochDay.coerceIn(startEpoch, startEpoch + 20L)
             } else {
-                existingEntry?.endDateEpochDay ?: SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+                existingEntry?.endDateEpochDay ?: initialEndEpochDay.coerceIn(startEpoch, startEpoch + 20L)
             }
         )
     }

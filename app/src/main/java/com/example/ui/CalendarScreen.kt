@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Today
@@ -78,8 +79,10 @@ fun CalendarScreen(
     onJumpToToday: () -> Unit,
     onCreateProfileClick: () -> Unit,
     onLogPeriodForDay: (Long) -> Unit,
+    onEndPeriodForDay: (CycleEntry, Long) -> Unit,
     onEditCycleEntry: (CycleEntry) -> Unit,
     onLogTpmForDay: (Long) -> Unit,
+    onEndTpmForDay: (TpmEntry, Long) -> Unit,
     onEditTpmEntry: (TpmEntry) -> Unit
 ) {
     if (selectedManagedProfile == null) {
@@ -109,6 +112,9 @@ fun CalendarScreen(
 
     val selectedEval = remember(selectedProfile, cycles, tpmEntries, selectedDayEpochDay) {
         CycleCalculator.evaluateDay(selectedProfile, cycles, selectedDayEpochDay, tpmEntries)
+    }
+    val openEntries = remember(cycles, tpmEntries, selectedDayEpochDay) {
+        CycleCalculator.findOpenEntriesForDay(cycles, tpmEntries, selectedDayEpochDay)
     }
 
     Box(
@@ -343,86 +349,143 @@ fun CalendarScreen(
 
                         if (canEdit) {
                             Spacer(modifier = Modifier.height(14.dp))
+                            val openPeriod = openEntries.openPeriodEntry
+                            val openTpm = openEntries.openTpmEntry
+                            val editableTpm = loggedTpm ?: selectedEval.activeTpmEntry
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                if (logged != null) {
-                                    OutlinedButton(
-                                        onClick = { onEditCycleEntry(logged) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = appString(R.string.calendar_edit_period),
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2
-                                        )
+                                when {
+                                    openPeriod != null -> {
+                                        FilledTonalButton(
+                                            onClick = { onEndPeriodForDay(openPeriod, selectedDayEpochDay) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = ButtonDefaults.filledTonalButtonColors(
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_end_period_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.action_end_period),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
                                     }
-                                } else {
-                                    Button(
-                                        onClick = { onLogPeriodForDay(selectedDayEpochDay) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("calendar_log_day_button")
-                                    ) {
-                                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = appString(R.string.calendar_log_period_here),
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2
-                                        )
+                                    logged != null -> {
+                                        OutlinedButton(
+                                            onClick = { onEditCycleEntry(logged) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_edit_period_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.calendar_edit_period),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        Button(
+                                            onClick = { onLogPeriodForDay(selectedDayEpochDay) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_log_day_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.action_log_period),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
                                     }
                                 }
 
-                                if (loggedTpm != null) {
-                                    OutlinedButton(
-                                        onClick = { onEditTpmEntry(loggedTpm) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("calendar_log_tpm_button")
-                                    ) {
-                                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = appString(R.string.calendar_edit_tpm),
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2
-                                        )
+                                when {
+                                    openTpm != null -> {
+                                        Button(
+                                            onClick = { onEndTpmForDay(openTpm, selectedDayEpochDay) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                                contentColor = MaterialTheme.colorScheme.onTertiary
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_end_tpm_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.action_end_tpm),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
                                     }
-                                } else {
-                                    FilledTonalButton(
-                                        onClick = { onLogTpmForDay(selectedDayEpochDay) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("calendar_log_tpm_button")
-                                    ) {
-                                        Icon(Icons.Outlined.Spa, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = appString(R.string.calendar_log_tpm_here),
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2
-                                        )
+                                    editableTpm != null -> {
+                                        OutlinedButton(
+                                            onClick = { onEditTpmEntry(editableTpm) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_log_tpm_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.calendar_edit_tpm),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        FilledTonalButton(
+                                            onClick = { onLogTpmForDay(selectedDayEpochDay) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = ButtonDefaults.filledTonalButtonColors(
+                                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("calendar_log_tpm_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Spa, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = appString(R.string.action_log_tpm),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2
+                                            )
+                                        }
                                     }
                                 }
                             }

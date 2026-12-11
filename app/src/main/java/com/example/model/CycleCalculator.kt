@@ -120,7 +120,13 @@ data class DayEvaluation(
     val cycleDay: Int?,
     val loggedEntry: CycleEntry?,
     val loggedTpmEntry: TpmEntry? = null,
+    val activeTpmEntry: TpmEntry? = null,
     val isTpmActive: Boolean = false
+)
+
+data class OpenEntriesForDay(
+    val openPeriodEntry: CycleEntry? = null,
+    val openTpmEntry: TpmEntry? = null
 )
 
 data class CycleOverview(
@@ -206,6 +212,26 @@ object CycleCalculator {
         return loggedAtDay to active
     }
 
+    fun findOpenEntriesForDay(
+        cycles: List<CycleEntry>,
+        tpmEntries: List<TpmEntry>,
+        targetEpochDay: Long
+    ): OpenEntriesForDay {
+        val sortedAsc = cycles.sortedBy { it.startDateEpochDay }
+        val sortedTpmAsc = tpmEntries.sortedBy { it.startDateEpochDay }
+        val lastStartedCycle = sortedAsc.lastOrNull { it.startDateEpochDay <= targetEpochDay }
+        val openPeriodEntry = lastStartedCycle?.takeIf {
+            it.endDateEpochDay == null && targetEpochDay <= it.startDateEpochDay + 20L
+        }
+        val lastStartedTpm = sortedTpmAsc.lastOrNull { it.startDateEpochDay <= targetEpochDay }
+        val openTpmEntry = lastStartedTpm?.takeIf { tpm ->
+            tpm.endDateEpochDay == null &&
+                targetEpochDay <= tpm.startDateEpochDay + 20L &&
+                (lastStartedCycle == null || lastStartedCycle.startDateEpochDay <= tpm.startDateEpochDay)
+        }
+        return OpenEntriesForDay(openPeriodEntry = openPeriodEntry, openTpmEntry = openTpmEntry)
+    }
+
     fun computeOverview(
         profile: WomanProfile,
         cycles: List<CycleEntry>,
@@ -227,16 +253,11 @@ object CycleCalculator {
         )
         val activeTpmDay = activeTodayTpm?.let { (todayEpochDay - it.startDateEpochDay + 1).toInt() }
 
-        val lastStartedCycle = sortedAsc.lastOrNull { it.startDateEpochDay <= todayEpochDay }
-        val openPeriodEntry = lastStartedCycle?.takeIf {
-            it.endDateEpochDay == null && todayEpochDay <= it.startDateEpochDay + 20L
-        }
-        val lastStartedTpm = sortedTpmAsc.lastOrNull { it.startDateEpochDay <= todayEpochDay }
-        val openTpmEntry = lastStartedTpm?.takeIf { tpm ->
-            tpm.endDateEpochDay == null &&
-                todayEpochDay <= tpm.startDateEpochDay + 20L &&
-                (lastStartedCycle == null || lastStartedCycle.startDateEpochDay <= tpm.startDateEpochDay)
-        }
+        val (openPeriodEntry, openTpmEntry) = findOpenEntriesForDay(
+            cycles = sortedAsc,
+            tpmEntries = sortedTpmAsc,
+            targetEpochDay = todayEpochDay
+        )
 
         if (sortedAsc.isEmpty()) {
             return CycleOverview(
@@ -323,6 +344,7 @@ object CycleCalculator {
                 cycleDay = null,
                 loggedEntry = null,
                 loggedTpmEntry = loggedTpm,
+                activeTpmEntry = activeTpm,
                 isTpmActive = activeTpm != null
             )
         }
@@ -348,6 +370,7 @@ object CycleCalculator {
                     cycleDay = cDay,
                     loggedEntry = entry,
                     loggedTpmEntry = loggedTpm,
+                    activeTpmEntry = activeTpm,
                     isTpmActive = activeTpm != null
                 )
             }
@@ -370,6 +393,7 @@ object CycleCalculator {
                 cycleDay = null,
                 loggedEntry = null,
                 loggedTpmEntry = loggedTpm,
+                activeTpmEntry = activeTpm,
                 isTpmActive = activeTpm != null
             )
         }
@@ -409,6 +433,7 @@ object CycleCalculator {
                     cycleDay = cDay,
                     loggedEntry = null,
                     loggedTpmEntry = loggedTpm,
+                    activeTpmEntry = activeTpm,
                     isTpmActive = activeTpm != null
                 )
             }
@@ -438,6 +463,7 @@ object CycleCalculator {
             cycleDay = cycleDay,
             loggedEntry = null,
             loggedTpmEntry = loggedTpm,
+            activeTpmEntry = activeTpm,
             isTpmActive = activeTpm != null
         )
     }

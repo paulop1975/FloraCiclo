@@ -419,11 +419,13 @@ private fun AuthenticatedMainContent(
     var editingCycle by remember { mutableStateOf<CycleEntry?>(null) }
     var isClosingCycle by remember { mutableStateOf(false) }
     var cycleEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
+    var cycleEditorInitialEnd by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
 
     var showTpmEditor by remember { mutableStateOf(false) }
     var editingTpm by remember { mutableStateOf<TpmEntry?>(null) }
     var isClosingTpm by remember { mutableStateOf(false) }
     var tpmEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
+    var tpmEditorInitialEnd by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -595,18 +597,21 @@ private fun AuthenticatedMainContent(
                                     editingCycle = null
                                     isClosingCycle = false
                                     cycleEditorInitialStart = SimpleDate.todayEpochDay()
+                                    cycleEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showCycleEditor = true
                                 },
                                 onEndPeriodClick = { entry ->
                                     editingCycle = entry
                                     isClosingCycle = true
                                     cycleEditorInitialStart = entry.startDateEpochDay
+                                    cycleEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showCycleEditor = true
                                 },
                                 onEditCycleClick = { entry ->
                                     editingCycle = entry
                                     isClosingCycle = false
                                     cycleEditorInitialStart = entry.startDateEpochDay
+                                    cycleEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showCycleEditor = true
                                 },
                                 onDeleteCycleClick = { entry ->
@@ -618,18 +623,21 @@ private fun AuthenticatedMainContent(
                                     editingTpm = null
                                     isClosingTpm = false
                                     tpmEditorInitialStart = SimpleDate.todayEpochDay()
+                                    tpmEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showTpmEditor = true
                                 },
                                 onEndTpmClick = { entry ->
                                     editingTpm = entry
                                     isClosingTpm = true
                                     tpmEditorInitialStart = entry.startDateEpochDay
+                                    tpmEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showTpmEditor = true
                                 },
                                 onEditTpmClick = { entry ->
                                     editingTpm = entry
                                     isClosingTpm = false
                                     tpmEditorInitialStart = entry.startDateEpochDay
+                                    tpmEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showTpmEditor = true
                                 },
                                 onDeleteTpmClick = { entry ->
@@ -660,24 +668,42 @@ private fun AuthenticatedMainContent(
                                     editingCycle = null
                                     isClosingCycle = false
                                     cycleEditorInitialStart = epochDay
+                                    cycleEditorInitialEnd = epochDay
+                                    showCycleEditor = true
+                                },
+                                onEndPeriodForDay = { entry, epochDay ->
+                                    editingCycle = entry
+                                    isClosingCycle = true
+                                    cycleEditorInitialStart = entry.startDateEpochDay
+                                    cycleEditorInitialEnd = epochDay
                                     showCycleEditor = true
                                 },
                                 onEditCycleEntry = { entry ->
                                     editingCycle = entry
                                     isClosingCycle = false
                                     cycleEditorInitialStart = entry.startDateEpochDay
+                                    cycleEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showCycleEditor = true
                                 },
                                 onLogTpmForDay = { epochDay ->
                                     editingTpm = null
                                     isClosingTpm = false
                                     tpmEditorInitialStart = epochDay
+                                    tpmEditorInitialEnd = epochDay
+                                    showTpmEditor = true
+                                },
+                                onEndTpmForDay = { entry, epochDay ->
+                                    editingTpm = entry
+                                    isClosingTpm = true
+                                    tpmEditorInitialStart = entry.startDateEpochDay
+                                    tpmEditorInitialEnd = epochDay
                                     showTpmEditor = true
                                 },
                                 onEditTpmEntry = { entry ->
                                     editingTpm = entry
                                     isClosingTpm = false
                                     tpmEditorInitialStart = entry.startDateEpochDay
+                                    tpmEditorInitialEnd = SimpleDate.todayEpochDay()
                                     showTpmEditor = true
                                 }
                             )
@@ -769,6 +795,7 @@ private fun AuthenticatedMainContent(
             profileName = activeManaged.profile.name,
             defaultPeriodLength = activeManaged.profile.averagePeriodLength.toInt(),
             initialStartEpochDay = cycleEditorInitialStart,
+            initialEndEpochDay = cycleEditorInitialEnd,
             existingEntry = editingCycle,
             isClosingPeriod = isClosingCycle,
             currentLanguage = appPreferences.language,
@@ -799,6 +826,7 @@ private fun AuthenticatedMainContent(
         TpmEditorSheet(
             profileName = activeManaged.profile.name,
             initialStartEpochDay = tpmEditorInitialStart,
+            initialEndEpochDay = tpmEditorInitialEnd,
             existingEntry = editingTpm,
             isClosingTpm = isClosingTpm,
             currentLanguage = appPreferences.language,

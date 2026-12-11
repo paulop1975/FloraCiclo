@@ -167,4 +167,44 @@ class CycleCalculatorTest {
         val afterTpmEndEval = CycleCalculator.evaluateDay(profile, emptyList(), tpmEnd + 1, closedTpmList)
         assertFalse(afterTpmEndEval.isTpmActive)
     }
+
+    @Test
+    fun cycleCalculator_findOpenEntriesForDay_supportsCalendarDaySelection() {
+        val profile = WomanProfile(
+            id = "p1",
+            userId = "u1",
+            name = "Sofia",
+            averageCycleLength = 28L,
+            averagePeriodLength = 5L,
+            lutealPhaseLength = 14L
+        )
+        val periodStart = SimpleDate(2026, 12, 10).toEpochDay()
+        val tpmStart = SimpleDate(2026, 12, 5).toEpochDay()
+
+        val openCycles = listOf(CycleEntry(id = "c1", userId = "u1", profileId = "p1", startDateEpochDay = periodStart))
+        val openTpms = listOf(TpmEntry(id = "t1", userId = "u1", profileId = "p1", startDateEpochDay = tpmStart))
+
+        // Day before TPM start: both open entries should be null
+        val beforeAll = CycleCalculator.findOpenEntriesForDay(openCycles, openTpms, tpmStart - 1)
+        assertNull(beforeAll.openPeriodEntry)
+        assertNull(beforeAll.openTpmEntry)
+
+        // Day during open TPM before period starts: openTpmEntry present
+        val duringTpm = CycleCalculator.findOpenEntriesForDay(openCycles, openTpms, tpmStart + 2)
+        assertNull(duringTpm.openPeriodEntry)
+        assertEquals("t1", duringTpm.openTpmEntry?.id)
+
+        // Day during open period: openPeriodEntry present, and newer cycle supersedes open TPM
+        val duringPeriod = CycleCalculator.findOpenEntriesForDay(openCycles, openTpms, periodStart + 1)
+        assertEquals("c1", duringPeriod.openPeriodEntry?.id)
+        assertNull(duringPeriod.openTpmEntry)
+
+        // Closed TPM exposes activeTpmEntry across its span in evaluateDay
+        val closedTpms = listOf(
+            TpmEntry(id = "t1", userId = "u1", profileId = "p1", startDateEpochDay = tpmStart, endDateEpochDay = tpmStart + 3)
+        )
+        val midTpmEval = CycleCalculator.evaluateDay(profile, emptyList(), tpmStart + 2, closedTpms)
+        assertNull(midTpmEval.loggedTpmEntry)
+        assertEquals("t1", midTpmEval.activeTpmEntry?.id)
+    }
 }
