@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -100,9 +101,11 @@ fun TodayScreen(
     currentLanguage: AppLanguage,
     onCreateProfileClick: () -> Unit,
     onLogPeriodClick: () -> Unit,
+    onEndPeriodClick: (CycleEntry) -> Unit,
     onEditCycleClick: (CycleEntry) -> Unit,
     onDeleteCycleClick: (CycleEntry) -> Unit,
     onLogTpmClick: () -> Unit,
+    onEndTpmClick: (TpmEntry) -> Unit,
     onEditTpmClick: (TpmEntry) -> Unit,
     onDeleteTpmClick: (TpmEntry) -> Unit
 ) {
@@ -139,9 +142,11 @@ fun TodayScreen(
                         overview = overview,
                         currentLanguage = currentLanguage,
                         onLogPeriodClick = onLogPeriodClick,
+                        onEndPeriodClick = onEndPeriodClick,
                         onEditCycleClick = onEditCycleClick,
                         onDeleteCycleClick = onDeleteCycleClick,
                         onLogTpmClick = onLogTpmClick,
+                        onEndTpmClick = onEndTpmClick,
                         onEditTpmClick = onEditTpmClick,
                         onDeleteTpmClick = onDeleteTpmClick
                     )
@@ -159,9 +164,11 @@ private fun TodayContent(
     overview: CycleOverview,
     currentLanguage: AppLanguage,
     onLogPeriodClick: () -> Unit,
+    onEndPeriodClick: (CycleEntry) -> Unit,
     onEditCycleClick: (CycleEntry) -> Unit,
     onDeleteCycleClick: (CycleEntry) -> Unit,
     onLogTpmClick: () -> Unit,
+    onEndTpmClick: (TpmEntry) -> Unit,
     onEditTpmClick: (TpmEntry) -> Unit,
     onDeleteTpmClick: (TpmEntry) -> Unit
 ) {
@@ -225,7 +232,9 @@ private fun TodayContent(
                 overview = overview,
                 canEdit = canEdit,
                 onLogPeriodClick = onLogPeriodClick,
-                onLogTpmClick = onLogTpmClick
+                onEndPeriodClick = onEndPeriodClick,
+                onLogTpmClick = onLogTpmClick,
+                onEndTpmClick = onEndTpmClick
             )
         }
 
@@ -399,7 +408,9 @@ private fun CycleHeroCard(
     overview: CycleOverview,
     canEdit: Boolean,
     onLogPeriodClick: () -> Unit,
-    onLogTpmClick: () -> Unit
+    onEndPeriodClick: (CycleEntry) -> Unit,
+    onLogTpmClick: () -> Unit,
+    onEndTpmClick: (TpmEntry) -> Unit
 ) {
     val (badgeBg, badgeFg) = phaseColors(overview.currentPhase)
     val gradient = Brush.linearGradient(
@@ -532,58 +543,119 @@ private fun CycleHeroCard(
             if (canEdit) {
                 Spacer(modifier = Modifier.height(18.dp))
 
+                val openPeriod = overview.openPeriodEntry
+                val openTpm = overview.openTpmEntry
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Button(
-                        onClick = onLogPeriodClick,
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 50.dp)
-                            .testTag("today_log_period_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = appString(R.string.action_log_period),
-                            style = MaterialTheme.typography.labelLarge,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
+                    if (openPeriod != null) {
+                        FilledTonalButton(
+                            onClick = { onEndPeriodClick(openPeriod) },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("today_end_period_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.action_end_period),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = onLogPeriodClick,
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("today_log_period_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.action_log_period),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
                     }
 
-                    FilledTonalButton(
-                        onClick = onLogTpmClick,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 50.dp)
-                            .testTag("today_log_tpm_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Spa,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = appString(R.string.action_log_tpm),
-                            style = MaterialTheme.typography.labelLarge,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
+                    if (openTpm != null) {
+                        Button(
+                            onClick = { onEndTpmClick(openTpm) },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("today_end_tpm_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.action_end_tpm),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = onLogTpmClick,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("today_log_tpm_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Spa,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.action_log_tpm),
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                        }
                     }
                 }
             }
@@ -831,6 +903,7 @@ private fun TpmHistoryItemCard(
 ) {
     val resources = LocalAppResources.current
     val startStr = SimpleDate.fromEpochDay(entry.startDateEpochDay).formatFullLocalized(monthNames, languageTag)
+    val durationDays = entry.endDateEpochDay?.let { (it - entry.startDateEpochDay + 1).toInt().coerceAtLeast(1) }
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -866,7 +939,11 @@ private fun TpmHistoryItemCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = appString(R.string.today_tpm_start_label),
+                        text = if (durationDays != null) {
+                            appString(R.string.today_tpm_duration_logged, durationDays)
+                        } else {
+                            appString(R.string.today_tpm_start_label)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary
                     )

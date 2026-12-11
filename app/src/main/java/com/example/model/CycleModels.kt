@@ -232,6 +232,7 @@ data class TpmEntry(
     val userId: String = "",
     val profileId: String = "",
     val startDateEpochDay: Long = 0L,
+    val endDateEpochDay: Long? = null,
     val symptoms: List<String> = emptyList(),
     val notes: String? = null,
     val sharedEmails: List<String> = emptyList(),
@@ -244,6 +245,7 @@ data class TpmEntry(
         profileSharedEmails: List<String> = emptyList()
     ): Map<String, Any> {
         val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        val clampedEnd = endDateEpochDay?.coerceIn(clampedStart, clampedStart + 20L)
         val cleanSharedEmails = profileSharedEmails
             .map { it.trim().lowercase() }
             .filter { it.isNotEmpty() }
@@ -253,6 +255,7 @@ data class TpmEntry(
             "userId" to ownerUid,
             "profileId" to targetProfileId,
             "startDateEpochDay" to clampedStart,
+            "endDateEpochDay" to clampedEnd,
             "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
             "notes" to notes?.trim()?.takeIf { it.isNotEmpty() }?.take(300),
             "sharedEmails" to cleanSharedEmails.takeIf { it.isNotEmpty() },
@@ -265,8 +268,11 @@ data class TpmEntry(
 
     fun toUpdateMap(): Map<String, Any> {
         val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        val clampedEnd: Any = endDateEpochDay?.coerceIn(clampedStart, clampedStart + 20L)
+            ?: FieldValue.delete()
         return mapOf(
             "startDateEpochDay" to clampedStart,
+            "endDateEpochDay" to clampedEnd,
             "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
             "notes" to (notes?.trim()?.take(300) ?: ""),
             "updatedAt" to FieldValue.serverTimestamp()

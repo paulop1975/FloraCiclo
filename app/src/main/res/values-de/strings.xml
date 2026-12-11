@@ -33,7 +33,8 @@
     <!-- Common Actions -->
     <string name="action_add_profile">Neues Profil</string>
     <string name="action_new_short">Neu</string>
-    <string name="action_log_period">Periode erfassen</string>
+    <string name="action_log_period">Periodenstart</string>
+    <string name="action_end_period">Periodenende</string>
     <string name="action_edit">Bearbeiten</string>
     <string name="action_save">Speichern</string>
     <string name="action_cancel">Abbrechen</string>
@@ -77,7 +78,7 @@
     <string name="today_cycle_history">Zyklusverlauf</string>
     <string name="today_logs_count">%1$d Eintrag/Einträge</string>
     <string name="today_no_periods_for">Noch keine Perioden für %1$s erfasst</string>
-    <string name="today_no_periods_hint">Tippe auf \"Periode erfassen\", um fruchtbare Tage und Eisprung automatisch zu berechnen.</string>
+    <string name="today_no_periods_hint">Tippe auf \"Periodenstart\", um fruchtbare Tage und Eisprung automatisch zu berechnen.</string>
     <string name="today_day_label">Tag %1$d</string>
     <string name="today_of_days">von %1$d Tagen</string>
     <string name="today_avg_cycle_short">Ø Zyklus %1$dT</string>
@@ -176,8 +177,9 @@
     <string name="tag_sister">Schwester</string>
     <string name="tag_friend">Freundin</string>
 
-    <string name="sheet_cycle_new">Periode erfassen · %1$s</string>
+    <string name="sheet_cycle_new">Periodenstart · %1$s</string>
     <string name="sheet_cycle_edit">Eintrag bearbeiten · %1$s</string>
+    <string name="sheet_cycle_end_mode">Periodenende · %1$s</string>
     <string name="sheet_cycle_start">Periodenbeginn</string>
     <string name="sheet_cycle_has_end">Enddatum festlegen</string>
     <string name="sheet_cycle_end">Periodenende</string>
@@ -321,17 +323,21 @@
 
     <!-- TPM / PMS -->
     <string name="action_log_tpm">PMS-Start</string>
+    <string name="action_end_tpm">PMS-Ende</string>
     <string name="today_tpm_active_day">PMS aktiv · Tag %1$d</string>
     <string name="today_tpm_start_label">PMS-Start</string>
+    <string name="today_tpm_duration_logged">PMS · %1$d Tage</string>
     <string name="today_tpm_optional_hint">Optionale prämenstruelle Erfassung</string>
     <string name="calendar_legend_tpm">PMS</string>
     <string name="calendar_tpm_logged">PMS-Start erfasst</string>
     <string name="calendar_tpm_active">PMS-Phase aktiv</string>
-    <string name="calendar_edit_tpm">PMS-Start bearbeiten</string>
+    <string name="calendar_edit_tpm">PMS bearbeiten</string>
     <string name="calendar_log_tpm_here">PMS-Start</string>
     <string name="sheet_tpm_new">PMS-Start · %1$s</string>
-    <string name="sheet_tpm_edit">PMS-Start bearbeiten · %1$s</string>
+    <string name="sheet_tpm_edit">PMS bearbeiten · %1$s</string>
+    <string name="sheet_tpm_end_mode">PMS-Ende · %1$s</string>
     <string name="sheet_tpm_start">Beginn des PMS</string>
+    <string name="sheet_tpm_end">Ende des PMS</string>
     <string name="sheet_tpm_delete">PMS-Eintrag löschen</string>
     <string name="status_tpm_created">PMS-Start erfasst.</string>
     <string name="status_tpm_updated">PMS-Eintrag aktualisiert.</string>

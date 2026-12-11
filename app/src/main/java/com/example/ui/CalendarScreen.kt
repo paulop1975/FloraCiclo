@@ -316,7 +316,11 @@ fun CalendarScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 val tpmLabel = if (loggedTpm != null) {
                                     val tpmSymptoms = loggedTpm.symptoms.map { localizeSymptom(it, resources) }
-                                    appString(R.string.calendar_tpm_logged) +
+                                    val baseLabel = loggedTpm.endDateEpochDay?.let { endDay ->
+                                        val duration = (endDay - loggedTpm.startDateEpochDay + 1).toInt().coerceAtLeast(1)
+                                        appString(R.string.today_tpm_duration_logged, duration)
+                                    } ?: appString(R.string.calendar_tpm_logged)
+                                    baseLabel +
                                         if (tpmSymptoms.isNotEmpty()) " · ${tpmSymptoms.joinToString(", ")}" else ""
                                 } else {
                                     appString(R.string.calendar_tpm_active)

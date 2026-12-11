@@ -138,7 +138,9 @@ data class CycleOverview(
     val isInFertileWindowToday: Boolean,
     val totalLoggedCycles: Int,
     val activeTpmEntry: TpmEntry? = null,
-    val activeTpmDayNumber: Int? = null
+    val activeTpmDayNumber: Int? = null,
+    val openPeriodEntry: CycleEntry? = null,
+    val openTpmEntry: TpmEntry? = null
 )
 
 object CycleCalculator {
@@ -188,11 +190,18 @@ object CycleCalculator {
             .firstOrNull { it.startDateEpochDay > candidate.startDateEpochDay }
             ?.startDateEpochDay
 
-        val maxAllowedEnd = minOf(
-            nextPeriodStart?.minus(1) ?: Long.MAX_VALUE,
-            nextTpmStart?.minus(1) ?: Long.MAX_VALUE,
-            candidate.startDateEpochDay + MAX_TPM_SPAN_DAYS - 1
-        )
+        val maxAllowedEnd = if (candidate.endDateEpochDay != null) {
+            minOf(
+                candidate.endDateEpochDay,
+                nextTpmStart?.minus(1) ?: Long.MAX_VALUE
+            )
+        } else {
+            minOf(
+                nextPeriodStart?.minus(1) ?: Long.MAX_VALUE,
+                nextTpmStart?.minus(1) ?: Long.MAX_VALUE,
+                candidate.startDateEpochDay + MAX_TPM_SPAN_DAYS - 1
+            )
+        }
         val active = candidate.takeIf { targetEpochDay in candidate.startDateEpochDay..maxAllowedEnd }
         return loggedAtDay to active
     }
@@ -218,6 +227,17 @@ object CycleCalculator {
         )
         val activeTpmDay = activeTodayTpm?.let { (todayEpochDay - it.startDateEpochDay + 1).toInt() }
 
+        val lastStartedCycle = sortedAsc.lastOrNull { it.startDateEpochDay <= todayEpochDay }
+        val openPeriodEntry = lastStartedCycle?.takeIf {
+            it.endDateEpochDay == null && todayEpochDay <= it.startDateEpochDay + 20L
+        }
+        val lastStartedTpm = sortedTpmAsc.lastOrNull { it.startDateEpochDay <= todayEpochDay }
+        val openTpmEntry = lastStartedTpm?.takeIf { tpm ->
+            tpm.endDateEpochDay == null &&
+                todayEpochDay <= tpm.startDateEpochDay + 20L &&
+                (lastStartedCycle == null || lastStartedCycle.startDateEpochDay <= tpm.startDateEpochDay)
+        }
+
         if (sortedAsc.isEmpty()) {
             return CycleOverview(
                 currentPhase = CyclePhase.UNKNOWN,
@@ -234,7 +254,9 @@ object CycleCalculator {
                 isInFertileWindowToday = false,
                 totalLoggedCycles = 0,
                 activeTpmEntry = activeTodayTpm,
-                activeTpmDayNumber = activeTpmDay
+                activeTpmDayNumber = activeTpmDay,
+                openPeriodEntry = openPeriodEntry,
+                openTpmEntry = openTpmEntry
             )
         }
 
@@ -273,7 +295,9 @@ object CycleCalculator {
             isInFertileWindowToday = todayEpochDay in fertileStart..fertileEnd,
             totalLoggedCycles = sortedAsc.size,
             activeTpmEntry = activeTodayTpm,
-            activeTpmDayNumber = activeTpmDay
+            activeTpmDayNumber = activeTpmDay,
+            openPeriodEntry = openPeriodEntry,
+            openTpmEntry = openTpmEntry
         )
     }
 

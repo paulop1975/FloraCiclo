@@ -415,6 +415,7 @@ class CycleViewModel(
         managedProfile: ManagedProfile,
         existingId: String?,
         startDateEpochDay: Long,
+        endDateEpochDay: Long?,
         symptoms: List<String>,
         notes: String?,
         onSuccess: () -> Unit
@@ -429,6 +430,7 @@ class CycleViewModel(
                 userId = ownerUid,
                 profileId = profileId,
                 startDateEpochDay = startDateEpochDay,
+                endDateEpochDay = endDateEpochDay,
                 symptoms = symptoms,
                 notes = notes?.trim()
             )

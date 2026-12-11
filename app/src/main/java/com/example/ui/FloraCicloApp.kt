@@ -417,10 +417,12 @@ private fun AuthenticatedMainContent(
 
     var showCycleEditor by remember { mutableStateOf(false) }
     var editingCycle by remember { mutableStateOf<CycleEntry?>(null) }
+    var isClosingCycle by remember { mutableStateOf(false) }
     var cycleEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
 
     var showTpmEditor by remember { mutableStateOf(false) }
     var editingTpm by remember { mutableStateOf<TpmEntry?>(null) }
+    var isClosingTpm by remember { mutableStateOf(false) }
     var tpmEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
 
     val navController = rememberNavController()
@@ -591,11 +593,19 @@ private fun AuthenticatedMainContent(
                                 },
                                 onLogPeriodClick = {
                                     editingCycle = null
+                                    isClosingCycle = false
                                     cycleEditorInitialStart = SimpleDate.todayEpochDay()
+                                    showCycleEditor = true
+                                },
+                                onEndPeriodClick = { entry ->
+                                    editingCycle = entry
+                                    isClosingCycle = true
+                                    cycleEditorInitialStart = entry.startDateEpochDay
                                     showCycleEditor = true
                                 },
                                 onEditCycleClick = { entry ->
                                     editingCycle = entry
+                                    isClosingCycle = false
                                     cycleEditorInitialStart = entry.startDateEpochDay
                                     showCycleEditor = true
                                 },
@@ -606,11 +616,19 @@ private fun AuthenticatedMainContent(
                                 },
                                 onLogTpmClick = {
                                     editingTpm = null
+                                    isClosingTpm = false
                                     tpmEditorInitialStart = SimpleDate.todayEpochDay()
+                                    showTpmEditor = true
+                                },
+                                onEndTpmClick = { entry ->
+                                    editingTpm = entry
+                                    isClosingTpm = true
+                                    tpmEditorInitialStart = entry.startDateEpochDay
                                     showTpmEditor = true
                                 },
                                 onEditTpmClick = { entry ->
                                     editingTpm = entry
+                                    isClosingTpm = false
                                     tpmEditorInitialStart = entry.startDateEpochDay
                                     showTpmEditor = true
                                 },
@@ -640,21 +658,25 @@ private fun AuthenticatedMainContent(
                                 },
                                 onLogPeriodForDay = { epochDay ->
                                     editingCycle = null
+                                    isClosingCycle = false
                                     cycleEditorInitialStart = epochDay
                                     showCycleEditor = true
                                 },
                                 onEditCycleEntry = { entry ->
                                     editingCycle = entry
+                                    isClosingCycle = false
                                     cycleEditorInitialStart = entry.startDateEpochDay
                                     showCycleEditor = true
                                 },
                                 onLogTpmForDay = { epochDay ->
                                     editingTpm = null
+                                    isClosingTpm = false
                                     tpmEditorInitialStart = epochDay
                                     showTpmEditor = true
                                 },
                                 onEditTpmEntry = { entry ->
                                     editingTpm = entry
+                                    isClosingTpm = false
                                     tpmEditorInitialStart = entry.startDateEpochDay
                                     showTpmEditor = true
                                 }
@@ -748,6 +770,7 @@ private fun AuthenticatedMainContent(
             defaultPeriodLength = activeManaged.profile.averagePeriodLength.toInt(),
             initialStartEpochDay = cycleEditorInitialStart,
             existingEntry = editingCycle,
+            isClosingPeriod = isClosingCycle,
             currentLanguage = appPreferences.language,
             isSaving = isSaving,
             onDismiss = { showCycleEditor = false },
@@ -777,14 +800,16 @@ private fun AuthenticatedMainContent(
             profileName = activeManaged.profile.name,
             initialStartEpochDay = tpmEditorInitialStart,
             existingEntry = editingTpm,
+            isClosingTpm = isClosingTpm,
             currentLanguage = appPreferences.language,
             isSaving = isSaving,
             onDismiss = { showTpmEditor = false },
-            onSave = { startDay, symptoms, notes ->
+            onSave = { startDay, endDay, symptoms, notes ->
                 viewModel.saveTpmEntry(
                     managedProfile = activeManaged,
                     existingId = editingTpm?.id,
                     startDateEpochDay = startDay,
+                    endDateEpochDay = endDay,
                     symptoms = symptoms,
                     notes = notes,
                     onSuccess = { showTpmEditor = false }

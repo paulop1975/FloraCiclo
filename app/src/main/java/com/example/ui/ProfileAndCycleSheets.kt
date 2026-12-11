@@ -257,6 +257,7 @@ fun CycleEditorSheet(
     defaultPeriodLength: Int,
     initialStartEpochDay: Long,
     existingEntry: CycleEntry?,
+    isClosingPeriod: Boolean = false,
     currentLanguage: AppLanguage,
     isSaving: Boolean,
     onDismiss: () -> Unit,
@@ -274,12 +275,16 @@ fun CycleEditorSheet(
     var startEpoch by remember(existingEntry, initialStartEpochDay) {
         mutableLongStateOf(existingEntry?.startDateEpochDay ?: initialStartEpochDay)
     }
-    var hasEndDate by remember(existingEntry) {
-        mutableStateOf(existingEntry?.endDateEpochDay != null)
+    var hasEndDate by remember(existingEntry, isClosingPeriod) {
+        mutableStateOf(isClosingPeriod || existingEntry?.endDateEpochDay != null)
     }
-    var endEpoch by remember(existingEntry, initialStartEpochDay) {
+    var endEpoch by remember(existingEntry, initialStartEpochDay, isClosingPeriod) {
         mutableLongStateOf(
-            existingEntry?.endDateEpochDay ?: (startEpoch + (defaultPeriodLength - 1).coerceAtLeast(0))
+            if (isClosingPeriod) {
+                SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+            } else {
+                existingEntry?.endDateEpochDay ?: (startEpoch + (defaultPeriodLength - 1).coerceAtLeast(0))
+            }
         )
     }
     var flow by remember(existingEntry) {
@@ -308,10 +313,10 @@ fun CycleEditorSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
-                text = if (existingEntry == null) {
-                    appString(R.string.sheet_cycle_new, profileName)
-                } else {
-                    appString(R.string.sheet_cycle_edit, profileName)
+                text = when {
+                    isClosingPeriod -> appString(R.string.sheet_cycle_end_mode, profileName)
+                    existingEntry == null -> appString(R.string.sheet_cycle_new, profileName)
+                    else -> appString(R.string.sheet_cycle_edit, profileName)
                 },
                 style = MaterialTheme.typography.headlineSmall
             )
@@ -477,11 +482,13 @@ fun TpmEditorSheet(
     profileName: String,
     initialStartEpochDay: Long,
     existingEntry: TpmEntry?,
+    isClosingTpm: Boolean = false,
     currentLanguage: AppLanguage,
     isSaving: Boolean,
     onDismiss: () -> Unit,
     onSave: (
         startEpochDay: Long,
+        endEpochDay: Long?,
         symptoms: List<String>,
         notes: String?
     ) -> Unit,
@@ -491,6 +498,18 @@ fun TpmEditorSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var startEpoch by remember(existingEntry, initialStartEpochDay) {
         mutableLongStateOf(existingEntry?.startDateEpochDay ?: initialStartEpochDay)
+    }
+    var hasEndDate by remember(existingEntry, isClosingTpm) {
+        mutableStateOf(isClosingTpm || existingEntry?.endDateEpochDay != null)
+    }
+    var endEpoch by remember(existingEntry, initialStartEpochDay, isClosingTpm) {
+        mutableLongStateOf(
+            if (isClosingTpm) {
+                SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+            } else {
+                existingEntry?.endDateEpochDay ?: SimpleDate.todayEpochDay().coerceIn(startEpoch, startEpoch + 20L)
+            }
+        )
     }
     var selectedSymptomKeys by remember(existingEntry) {
         val existingMapped = existingEntry?.symptoms?.map { raw ->
@@ -515,10 +534,10 @@ fun TpmEditorSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
-                text = if (existingEntry == null) {
-                    appString(R.string.sheet_tpm_new, profileName)
-                } else {
-                    appString(R.string.sheet_tpm_edit, profileName)
+                text = when {
+                    isClosingTpm -> appString(R.string.sheet_tpm_end_mode, profileName)
+                    existingEntry == null -> appString(R.string.sheet_tpm_new, profileName)
+                    else -> appString(R.string.sheet_tpm_edit, profileName)
                 },
                 style = MaterialTheme.typography.headlineSmall
             )
@@ -534,12 +553,48 @@ fun TpmEditorSheet(
                 label = appString(R.string.sheet_tpm_start),
                 valueText = SimpleDate.fromEpochDay(startEpoch).formatFullLocalized(monthNames, currentLanguage.tag),
                 onDecrement = {
-                    if (startEpoch > 10000L) startEpoch--
+                    if (startEpoch > 10000L) {
+                        startEpoch--
+                        endEpoch = endEpoch.coerceIn(startEpoch, startEpoch + 20L)
+                    }
                 },
                 onIncrement = {
-                    if (startEpoch < 40000L) startEpoch++
+                    if (startEpoch < 40000L) {
+                        startEpoch++
+                        endEpoch = endEpoch.coerceIn(startEpoch, startEpoch + 20L)
+                    }
                 }
             )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(appString(R.string.sheet_cycle_has_end), style = MaterialTheme.typography.bodyMedium)
+                Switch(
+                    checked = hasEndDate,
+                    onCheckedChange = { checked ->
+                        hasEndDate = checked
+                        if (checked) {
+                            endEpoch = endEpoch.coerceIn(startEpoch, startEpoch + 20L)
+                        }
+                    },
+                    modifier = Modifier.testTag("tpm_has_end_switch")
+                )
+            }
+
+            if (hasEndDate) {
+                Spacer(modifier = Modifier.height(8.dp))
+                NumberStepperRow(
+                    label = appString(R.string.sheet_tpm_end),
+                    valueText = SimpleDate.fromEpochDay(endEpoch).formatFullLocalized(monthNames, currentLanguage.tag),
+                    onDecrement = { if (endEpoch > startEpoch) endEpoch-- },
+                    onIncrement = { if (endEpoch < startEpoch + 20L) endEpoch++ }
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
             Text(appString(R.string.sheet_cycle_symptoms), style = MaterialTheme.typography.labelMedium)
@@ -590,6 +645,7 @@ fun TpmEditorSheet(
                     onClick = {
                         onSave(
                             startEpoch,
+                            if (hasEndDate) endEpoch.coerceIn(startEpoch, startEpoch + 20L) else null,
                             selectedSymptomKeys.toList(),
                             notes.takeIf { it.isNotBlank() }
                         )

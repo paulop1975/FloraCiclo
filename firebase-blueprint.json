@@ -228,6 +228,10 @@
           "type": "integer",
           "description": "TPM/PMS start date as UTC epoch day."
         },
+        "endDateEpochDay": {
+          "type": "integer",
+          "description": "Optional TPM/PMS end date as UTC epoch day."
+        },
         "symptoms": {
           "type": "array",
           "items": { "type": "string" },

@@ -112,6 +112,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.profileId is string && isValidId(data.profileId) &&
              data.startDateEpochDay is int && data.startDateEpochDay >= 10000 && data.startDateEpochDay <= 40000 &&
+             (!('endDateEpochDay' in data) || (data.endDateEpochDay is int && data.endDateEpochDay >= data.startDateEpochDay && data.endDateEpochDay <= data.startDateEpochDay + 20)) &&
              data.symptoms is list && data.symptoms.size() <= 12 &&
              (data.symptoms.size() == 0 || (data.symptoms[0] is string && data.symptoms[0].size() <= 40)) &&
              (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
@@ -277,7 +278,7 @@ service cloud.firestore {
                            incoming().userId == userId &&
                            incoming().profileId == profileId &&
                            incoming().keys().hasAll(['userId', 'profileId', 'startDateEpochDay', 'symptoms', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'profileId', 'startDateEpochDay', 'symptoms', 'notes', 'sharedEmails', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'profileId', 'startDateEpochDay', 'endDateEpochDay', 'symptoms', 'notes', 'sharedEmails', 'createdAt', 'updatedAt']) &&
                            isValidTpmEntry(incoming()) &&
                            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
@@ -293,8 +294,8 @@ service cloud.firestore {
                            incoming().createdAt == existing().createdAt &&
                            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                            (
-                             (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'symptoms', 'notes', 'sharedEmails', 'updatedAt'])) ||
-                             (!isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'symptoms', 'notes', 'updatedAt']))
+                             (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'endDateEpochDay', 'symptoms', 'notes', 'sharedEmails', 'updatedAt'])) ||
+                             (!isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['startDateEpochDay', 'endDateEpochDay', 'symptoms', 'notes', 'updatedAt']))
                            );
 
           allow delete: if isValidId(profileId) && isValidId(tpmId) && (isOwner(userId) || isProfileEditor(userId, profileId));

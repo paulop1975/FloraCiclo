@@ -184,6 +184,7 @@ test("Authenticated owner: valid Kotlin UserAccount, WomanProfile, and CycleEntr
       .collection("tpm")
       .doc("tpm_1")
       .update({
+        endDateEpochDay: 20779,
         symptoms: ["fatigue"],
         notes: "",
         updatedAt: new Date(Date.now() - 200),

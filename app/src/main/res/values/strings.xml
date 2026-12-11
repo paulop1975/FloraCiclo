@@ -34,7 +34,8 @@
     <!-- Common Actions -->
     <string name="action_add_profile">Novo Perfil</string>
     <string name="action_new_short">Novo</string>
-    <string name="action_log_period">Registar Período</string>
+    <string name="action_log_period">Início Período</string>
+    <string name="action_end_period">Fim Período</string>
     <string name="action_edit">Editar</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
@@ -78,7 +79,7 @@
     <string name="today_cycle_history">Histórico de Ciclos</string>
     <string name="today_logs_count">%1$d registo(s)</string>
     <string name="today_no_periods_for">Ainda sem períodos registados para %1$s</string>
-    <string name="today_no_periods_hint">Toque em \"Registar Período\" para calcular automaticamente a janela fértil e a ovulação.</string>
+    <string name="today_no_periods_hint">Toque em \"Início Período\" para calcular automaticamente a janela fértil e a ovulação.</string>
     <string name="today_day_label">Dia %1$d</string>
     <string name="today_of_days">de %1$d dias</string>
     <string name="today_avg_cycle_short">Ciclo médio %1$dd</string>
@@ -177,8 +178,9 @@
     <string name="tag_sister">Irmã</string>
     <string name="tag_friend">Amiga</string>
 
-    <string name="sheet_cycle_new">Registar Período · %1$s</string>
+    <string name="sheet_cycle_new">Início do Período · %1$s</string>
     <string name="sheet_cycle_edit">Editar Registo · %1$s</string>
+    <string name="sheet_cycle_end_mode">Fim do Período · %1$s</string>
     <string name="sheet_cycle_start">Início do período</string>
     <string name="sheet_cycle_has_end">Definir data de fim</string>
     <string name="sheet_cycle_end">Fim do período</string>
@@ -322,17 +324,21 @@
 
     <!-- TPM / PMS -->
     <string name="action_log_tpm">Início TPM</string>
+    <string name="action_end_tpm">Fim TPM</string>
     <string name="today_tpm_active_day">TPM ativa · Dia %1$d</string>
     <string name="today_tpm_start_label">Início TPM</string>
+    <string name="today_tpm_duration_logged">TPM · %1$d dias</string>
     <string name="today_tpm_optional_hint">Registo opcional pré-menstrual</string>
     <string name="calendar_legend_tpm">TPM</string>
     <string name="calendar_tpm_logged">Início de TPM registado</string>
     <string name="calendar_tpm_active">Fase de TPM em curso</string>
-    <string name="calendar_edit_tpm">Editar início TPM</string>
+    <string name="calendar_edit_tpm">Editar TPM</string>
     <string name="calendar_log_tpm_here">Início TPM</string>
     <string name="sheet_tpm_new">Início TPM · %1$s</string>
-    <string name="sheet_tpm_edit">Editar Início TPM · %1$s</string>
+    <string name="sheet_tpm_edit">Editar TPM · %1$s</string>
+    <string name="sheet_tpm_end_mode">Fim da TPM · %1$s</string>
     <string name="sheet_tpm_start">Data de início da TPM</string>
+    <string name="sheet_tpm_end">Data de fim da TPM</string>
     <string name="sheet_tpm_delete">Eliminar registo de TPM</string>
     <string name="status_tpm_created">Início da TPM registado.</string>
     <string name="status_tpm_updated">Registo de TPM atualizado.</string>
