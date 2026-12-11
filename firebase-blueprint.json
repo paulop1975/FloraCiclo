@@ -211,6 +211,57 @@
         "updatedAt"
       ]
     },
+    "TpmEntry": {
+      "title": "TpmEntry",
+      "description": "Optional premenstrual syndrome (TPM/PMS) start log for a woman profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Profile owner Firebase Auth UID."
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Parent WomanProfile document ID."
+        },
+        "startDateEpochDay": {
+          "type": "integer",
+          "description": "TPM/PMS start date as UTC epoch day."
+        },
+        "symptoms": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of up to 12 symptom labels."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional TPM/PMS notes."
+        },
+        "sharedEmails": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional denormalized list of up to 10 lowercase shared emails matching the parent profile for zero-trust list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "profileId",
+        "startDateEpochDay",
+        "symptoms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "ProfileShare": {
       "title": "ProfileShare",
       "description": "Top-level sharing invitation and active share link connecting a WomanProfile owner to an invited Google user.",
@@ -298,6 +349,10 @@
     "/users/{userId}/profiles/{profileId}/cycles/{cycleId}": {
       "schema": { "$ref": "#/entities/CycleEntry" },
       "description": "Menstrual period logs for a specific woman profile."
+    },
+    "/users/{userId}/profiles/{profileId}/tpm/{tpmId}": {
+      "schema": { "$ref": "#/entities/TpmEntry" },
+      "description": "Optional TPM/PMS start logs for a specific woman profile."
     },
     "/shares/{shareId}": {
       "schema": { "$ref": "#/entities/ProfileShare" },

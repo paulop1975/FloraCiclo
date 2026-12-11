@@ -7,6 +7,7 @@ import com.example.model.ManagedProfile
 import com.example.model.ProfileShare
 import com.example.model.ShareRole
 import com.example.model.ShareStatus
+import com.example.model.TpmEntry
 import com.example.model.WomanProfile
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -307,6 +308,7 @@ class CycleRepository(
             docPath = profileRef.path
 
             val cyclesSnapshot = profileRef.collection("cycles").get().await()
+            val tpmSnapshot = profileRef.collection("tpm").get().await()
             val membersSnapshot = profileRef.collection("members").get().await()
             val sharesSnapshot = db.collection("shares")
                 .whereEqualTo("ownerUid", uid)
@@ -315,6 +317,7 @@ class CycleRepository(
 
             val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
             cyclesSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
+            tpmSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
             membersSnapshot.documents.forEach { doc -> ops.add { it.delete(doc.reference) } }
             sharesSnapshot.documents
                 .filter { it.getString("profileId") == profileId }
@@ -442,6 +445,118 @@ class CycleRepository(
         }
     }
 
+    fun observeTpmEntries(
+        ownerUid: String,
+        profileId: String,
+        ownedByCurrentUser: Boolean,
+        currentUserEmail: String?
+    ): Flow<List<TpmEntry>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank() || ownerUid.isBlank() || profileId.isBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "users/$ownerUid/profiles/$profileId/tpm"
+        val tpmCollection = db.collection("users").document(ownerUid)
+            .collection("profiles").document(profileId)
+            .collection("tpm")
+
+        val query = if (ownedByCurrentUser && uid == ownerUid) {
+            tpmCollection
+        } else {
+            val safeEmail = currentUserEmail?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            if (safeEmail == null) {
+                emit(emptyList())
+                return@flow
+            }
+            tpmCollection.whereArrayContains("sharedEmails", safeEmail)
+        }
+
+        emitAll(
+            query.snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        TpmEntry::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.startDateEpochDay }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun addTpmEntry(
+        ownerUid: String,
+        profileId: String,
+        entry: TpmEntry,
+        profileSharedEmails: List<String> = emptyList()
+    ): Result<Unit> {
+        var docPath = "users/$ownerUid/profiles/$profileId/tpm"
+        return try {
+            requireUserId()
+            require(ownerUid.isNotBlank() && profileId.isNotBlank()) { "Perfil inválido." }
+            require(entry.startDateEpochDay in 10000L..40000L) { "Data inválida." }
+            val docRef = db.collection("users").document(ownerUid)
+                .collection("profiles").document(profileId)
+                .collection("tpm").document()
+            docPath = docRef.path
+            docRef.set(entry.toCreateMap(ownerUid, profileId, profileSharedEmails)).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateTpmEntry(ownerUid: String, profileId: String, entry: TpmEntry): Result<Unit> {
+        var docPath = "users/$ownerUid/profiles/$profileId/tpm/${entry.id}"
+        return try {
+            requireUserId()
+            require(ownerUid.isNotBlank() && profileId.isNotBlank() && entry.id.isNotBlank()) { "Registo inválido." }
+            val docRef = db.collection("users").document(ownerUid)
+                .collection("profiles").document(profileId)
+                .collection("tpm").document(entry.id)
+            docPath = docRef.path
+            docRef.update(entry.toUpdateMap()).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteTpmEntry(ownerUid: String, profileId: String, tpmId: String): Result<Unit> {
+        var docPath = "users/$ownerUid/profiles/$profileId/tpm/$tpmId"
+        return try {
+            requireUserId()
+            require(ownerUid.isNotBlank() && profileId.isNotBlank() && tpmId.isNotBlank()) { "Registo inválido." }
+            val docRef = db.collection("users").document(ownerUid)
+                .collection("profiles").document(profileId)
+                .collection("tpm").document(tpmId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun shareProfileByEmail(
         profile: WomanProfile,
         ownerDisplayName: String,
@@ -485,6 +600,7 @@ class CycleRepository(
             }
 
             val cyclesSnap = profileRef.collection("cycles").get().await()
+            val tpmSnap = profileRef.collection("tpm").get().await()
             val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
 
             if (existingShareDoc != null && existingShareDoc.exists()) {
@@ -527,7 +643,12 @@ class CycleRepository(
                 ops.add { batch -> batch.set(shareRef, sharePayload) }
             }
 
-            syncSharedEmailsOps(ops, profileRef, cyclesSnap.documents.map { it.reference }, updatedEmails)
+            syncSharedEmailsOps(
+                ops,
+                profileRef,
+                cyclesSnap.documents.map { it.reference } + tpmSnap.documents.map { it.reference },
+                updatedEmails
+            )
             commitBatchOperations(ops)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -599,6 +720,7 @@ class CycleRepository(
                 .take(MAX_SHARED_EMAILS)
 
             val cyclesSnap = profileRef.collection("cycles").get().await()
+            val tpmSnap = profileRef.collection("tpm").get().await()
             val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
             ops.add { batch -> batch.delete(shareRef) }
 
@@ -606,7 +728,12 @@ class CycleRepository(
             if (memberUid != null) {
                 ops.add { batch -> batch.delete(profileRef.collection("members").document(memberUid)) }
             }
-            syncSharedEmailsOps(ops, profileRef, cyclesSnap.documents.map { it.reference }, remainingEmails)
+            syncSharedEmailsOps(
+                ops,
+                profileRef,
+                cyclesSnap.documents.map { it.reference } + tpmSnap.documents.map { it.reference },
+                remainingEmails
+            )
             commitBatchOperations(ops)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -716,11 +843,12 @@ class CycleRepository(
                     val profileRef = db.collection("users").document(uid)
                         .collection("profiles").document(profile.id)
                     val cyclesSnap = profileRef.collection("cycles").get().await()
+                    val tpmSnap = profileRef.collection("tpm").get().await()
                     val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
                     syncSharedEmailsOps(
                         ops,
                         profileRef,
-                        cyclesSnap.documents.map { it.reference },
+                        cyclesSnap.documents.map { it.reference } + tpmSnap.documents.map { it.reference },
                         expectedEmails
                     )
                     commitBatchOperations(ops)

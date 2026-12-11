@@ -13,6 +13,7 @@ import com.example.model.ProfileShare
 import com.example.model.ShareRole
 import com.example.model.ShareStatus
 import com.example.model.SimpleDate
+import com.example.model.TpmEntry
 import com.example.model.WomanProfile
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -178,6 +179,35 @@ class CycleViewModel(
                         val rootError = firestoreError ?: error
                         Log.w(TAG, "Error observing cycles", rootError)
                         emit(UiState.Error(rootError.message ?: "Não foi possível carregar os registos do ciclo."))
+                    }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = UiState.Loading
+        )
+
+    val tpmEntriesState: StateFlow<UiState<List<TpmEntry>>> = selectedManagedProfile
+        .flatMapLatest { managed ->
+            if (managed == null) {
+                flowOf<UiState<List<TpmEntry>>>(UiState.Success(emptyList()))
+            } else {
+                repository.observeTpmEntries(
+                    ownerUid = managed.ownerUid,
+                    profileId = managed.profile.id,
+                    ownedByCurrentUser = managed.ownedByCurrentUser,
+                    currentUserEmail = currentUserEmail
+                )
+                    .map<List<TpmEntry>, UiState<List<TpmEntry>>> { UiState.Success(it) }
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        val rootError = firestoreError ?: error
+                        Log.w(TAG, "Error observing TPM entries", rootError)
+                        emit(UiState.Error(rootError.message ?: "Não foi possível carregar os registos de TPM."))
                     }
             }
         }
@@ -377,6 +407,65 @@ class CycleViewModel(
                 .onFailure {
                     _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
                         ?: UiText.Resource(R.string.error_delete_cycle)
+                }
+        }
+    }
+
+    fun saveTpmEntry(
+        managedProfile: ManagedProfile,
+        existingId: String?,
+        startDateEpochDay: Long,
+        symptoms: List<String>,
+        notes: String?,
+        onSuccess: () -> Unit
+    ) {
+        if (_isSaving.value) return
+        viewModelScope.launch {
+            _isSaving.value = true
+            val ownerUid = managedProfile.ownerUid
+            val profileId = managedProfile.profile.id
+            val entry = TpmEntry(
+                id = existingId.orEmpty(),
+                userId = ownerUid,
+                profileId = profileId,
+                startDateEpochDay = startDateEpochDay,
+                symptoms = symptoms,
+                notes = notes?.trim()
+            )
+            val result = if (existingId.isNullOrBlank()) {
+                repository.addTpmEntry(
+                    ownerUid = ownerUid,
+                    profileId = profileId,
+                    entry = entry,
+                    profileSharedEmails = managedProfile.profile.sharedEmails
+                )
+            } else {
+                repository.updateTpmEntry(ownerUid, profileId, entry)
+            }
+            result
+                .onSuccess {
+                    _statusMessage.value = if (existingId.isNullOrBlank()) {
+                        UiText.Resource(R.string.status_tpm_created)
+                    } else {
+                        UiText.Resource(R.string.status_tpm_updated)
+                    }
+                    onSuccess()
+                }
+                .onFailure {
+                    _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                        ?: UiText.Resource(R.string.error_save_tpm)
+                }
+            _isSaving.value = false
+        }
+    }
+
+    fun deleteTpmEntry(managedProfile: ManagedProfile, tpmId: String) {
+        viewModelScope.launch {
+            repository.deleteTpmEntry(managedProfile.ownerUid, managedProfile.profile.id, tpmId)
+                .onSuccess { _statusMessage.value = UiText.Resource(R.string.status_tpm_deleted) }
+                .onFailure {
+                    _statusMessage.value = it.localizedMessage?.let { msg -> UiText.Dynamic(msg) }
+                        ?: UiText.Resource(R.string.error_delete_tpm)
                 }
         }
     }

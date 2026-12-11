@@ -155,6 +155,50 @@ test("Authenticated owner: valid Kotlin UserAccount, WomanProfile, and CycleEntr
       .collection("cycles")
       .get()
   );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("profiles")
+      .doc("prof_1")
+      .collection("tpm")
+      .doc("tpm_1")
+      .set({
+        userId: ALICE_UID,
+        profileId: "prof_1",
+        startDateEpochDay: 20775,
+        symptoms: ["mood", "bloating"],
+        notes: "Início da TPM",
+        createdAt: ts,
+        updatedAt: ts,
+      })
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("profiles")
+      .doc("prof_1")
+      .collection("tpm")
+      .doc("tpm_1")
+      .update({
+        symptoms: ["fatigue"],
+        notes: "",
+        updatedAt: new Date(Date.now() - 200),
+      })
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("profiles")
+      .doc("prof_1")
+      .collection("tpm")
+      .get()
+  );
 });
 
 test("Multi-user sharing: invite, verified acceptance, VIEWER read-only vs EDITOR cycle writes, role update, and revoke", async () => {

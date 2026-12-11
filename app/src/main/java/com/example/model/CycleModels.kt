@@ -225,6 +225,55 @@ data class CycleEntry(
     }
 }
 
+@Keep
+@IgnoreExtraProperties
+data class TpmEntry(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val profileId: String = "",
+    val startDateEpochDay: Long = 0L,
+    val symptoms: List<String> = emptyList(),
+    val notes: String? = null,
+    val sharedEmails: List<String> = emptyList(),
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
+) {
+    fun toCreateMap(
+        ownerUid: String,
+        targetProfileId: String,
+        profileSharedEmails: List<String> = emptyList()
+    ): Map<String, Any> {
+        val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        val cleanSharedEmails = profileSharedEmails
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(10)
+        val raw = mapOf<String, Any?>(
+            "userId" to ownerUid,
+            "profileId" to targetProfileId,
+            "startDateEpochDay" to clampedStart,
+            "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
+            "notes" to notes?.trim()?.takeIf { it.isNotEmpty() }?.take(300),
+            "sharedEmails" to cleanSharedEmails.takeIf { it.isNotEmpty() },
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun toUpdateMap(): Map<String, Any> {
+        val clampedStart = startDateEpochDay.coerceIn(10000L, 40000L)
+        return mapOf(
+            "startDateEpochDay" to clampedStart,
+            "symptoms" to symptoms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
+            "notes" to (notes?.trim()?.take(300) ?: ""),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+}
+
 data class SymptomOption(
     val key: String,
     @param:StringRes val labelRes: Int,

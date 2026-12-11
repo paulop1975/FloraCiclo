@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,8 +29,11 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +59,7 @@ import com.example.model.CycleEntry
 import com.example.model.CyclePhase
 import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
+import com.example.model.TpmEntry
 import com.example.model.localizeSymptom
 import com.example.ui.theme.LocalFloraPhaseColors
 
@@ -63,6 +68,7 @@ import com.example.ui.theme.LocalFloraPhaseColors
 fun CalendarScreen(
     selectedManagedProfile: ManagedProfile?,
     cyclesState: UiState<List<CycleEntry>>,
+    tpmEntriesState: UiState<List<TpmEntry>>,
     currentMonth: Pair<Int, Int>,
     selectedDayEpochDay: Long,
     currentLanguage: AppLanguage,
@@ -72,7 +78,9 @@ fun CalendarScreen(
     onJumpToToday: () -> Unit,
     onCreateProfileClick: () -> Unit,
     onLogPeriodForDay: (Long) -> Unit,
-    onEditCycleEntry: (CycleEntry) -> Unit
+    onEditCycleEntry: (CycleEntry) -> Unit,
+    onLogTpmForDay: (Long) -> Unit,
+    onEditTpmEntry: (TpmEntry) -> Unit
 ) {
     if (selectedManagedProfile == null) {
         EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
@@ -85,21 +93,22 @@ fun CalendarScreen(
     val monthNames = appStringArray(R.array.month_names)
     val weekdaysShort = appStringArray(R.array.weekdays_short)
     val cycles = (cyclesState as? UiState.Success)?.data ?: emptyList()
+    val tpmEntries = (tpmEntriesState as? UiState.Success)?.data ?: emptyList()
     val (year, month) = currentMonth
     val todayEpoch = remember { SimpleDate.todayEpochDay() }
     val daysInMonth = SimpleDate.daysInMonth(year, month)
     val firstDayEpoch = SimpleDate(year, month, 1).toEpochDay()
     val leadingBlanks = SimpleDate.dayOfWeekIso(firstDayEpoch) - 1 // Monday=0 .. Sunday=6
 
-    val dayEvaluations = remember(selectedProfile, cycles, year, month) {
+    val dayEvaluations = remember(selectedProfile, cycles, tpmEntries, year, month) {
         (1..daysInMonth).map { day ->
             val epoch = SimpleDate(year, month, day).toEpochDay()
-            day to CycleCalculator.evaluateDay(selectedProfile, cycles, epoch)
+            day to CycleCalculator.evaluateDay(selectedProfile, cycles, epoch, tpmEntries)
         }
     }
 
-    val selectedEval = remember(selectedProfile, cycles, selectedDayEpochDay) {
-        CycleCalculator.evaluateDay(selectedProfile, cycles, selectedDayEpochDay)
+    val selectedEval = remember(selectedProfile, cycles, tpmEntries, selectedDayEpochDay) {
+        CycleCalculator.evaluateDay(selectedProfile, cycles, selectedDayEpochDay, tpmEntries)
     }
 
     Box(
@@ -200,6 +209,8 @@ fun CalendarScreen(
                                             CalendarDayCell(
                                                 dayNumber = dayNum,
                                                 phase = eval.phase,
+                                                isTpmActive = eval.isTpmActive,
+                                                isTpmStart = eval.loggedTpmEntry != null,
                                                 isToday = eval.epochDay == todayEpoch,
                                                 isSelected = eval.epochDay == selectedDayEpochDay,
                                                 onClick = { onSelectDay(eval.epochDay) },
@@ -224,6 +235,7 @@ fun CalendarScreen(
                             LegendDot(color = phasePalette.menstruationStrong, fill = Color.Transparent, label = appString(R.string.calendar_legend_predicted), isOutlined = true)
                             LegendDot(color = phasePalette.fertileStrong, fill = phasePalette.fertileFill, label = appString(R.string.calendar_legend_fertile))
                             LegendDot(color = phasePalette.ovulationStrong, fill = phasePalette.ovulationFill, label = appString(R.string.calendar_legend_ovulation))
+                            LegendDot(color = MaterialTheme.colorScheme.tertiary, fill = MaterialTheme.colorScheme.tertiaryContainer, label = appString(R.string.calendar_legend_tpm))
                         }
                     }
                 }
@@ -289,30 +301,126 @@ fun CalendarScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            if (canEdit) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                OutlinedButton(
-                                    onClick = { onEditCycleEntry(logged) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(appString(R.string.calendar_edit_period))
-                                }
-                            }
-                        } else if (canEdit) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = { onLogPeriodForDay(selectedDayEpochDay) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("calendar_log_day_button")
-                            ) {
-                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+
+                        val loggedTpm = selectedEval.loggedTpmEntry
+                        if (loggedTpm != null || selectedEval.isTpmActive) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Spa,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(16.dp)
+                                )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(appString(R.string.calendar_log_period_here))
+                                val tpmLabel = if (loggedTpm != null) {
+                                    val tpmSymptoms = loggedTpm.symptoms.map { localizeSymptom(it, resources) }
+                                    appString(R.string.calendar_tpm_logged) +
+                                        if (tpmSymptoms.isNotEmpty()) " · ${tpmSymptoms.joinToString(", ")}" else ""
+                                } else {
+                                    appString(R.string.calendar_tpm_active)
+                                }
+                                Text(
+                                    text = tpmLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                            if (!loggedTpm?.notes.isNullOrBlank()) {
+                                Text(
+                                    text = loggedTpm?.notes.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 22.dp, top = 2.dp)
+                                )
+                            }
+                        }
+
+                        if (canEdit) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (logged != null) {
+                                    OutlinedButton(
+                                        onClick = { onEditCycleEntry(logged) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = appString(R.string.calendar_edit_period),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = { onLogPeriodForDay(selectedDayEpochDay) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("calendar_log_day_button")
+                                    ) {
+                                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = appString(R.string.calendar_log_period_here),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+
+                                if (loggedTpm != null) {
+                                    OutlinedButton(
+                                        onClick = { onEditTpmEntry(loggedTpm) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("calendar_log_tpm_button")
+                                    ) {
+                                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = appString(R.string.calendar_edit_tpm),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                } else {
+                                    FilledTonalButton(
+                                        onClick = { onLogTpmForDay(selectedDayEpochDay) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("calendar_log_tpm_button")
+                                    ) {
+                                        Icon(Icons.Outlined.Spa, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = appString(R.string.calendar_log_tpm_here),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
                             }
                         } else {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -335,6 +443,8 @@ fun CalendarScreen(
 private fun CalendarDayCell(
     dayNumber: Int,
     phase: CyclePhase,
+    isTpmActive: Boolean,
+    isTpmStart: Boolean,
     isToday: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -377,13 +487,28 @@ private fun CalendarDayCell(
                 fontWeight = if (isSelected || isToday || phase == CyclePhase.OVULATION) FontWeight.Bold else FontWeight.Medium,
                 color = textColor
             )
-            if (phase == CyclePhase.OVULATION) {
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(phasePalette.ovulationStrong)
-                )
+            if (phase == CyclePhase.OVULATION || isTpmActive || isTpmStart) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (phase == CyclePhase.OVULATION) {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(phasePalette.ovulationStrong)
+                        )
+                    }
+                    if (isTpmActive || isTpmStart) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (isTpmStart) 5.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.tertiary)
+                        )
+                    }
+                }
             }
         }
     }

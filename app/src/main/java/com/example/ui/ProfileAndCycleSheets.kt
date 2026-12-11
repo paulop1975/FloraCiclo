@@ -61,6 +61,7 @@ import com.example.model.DefaultSymptomOptions
 import com.example.model.FlowIntensity
 import com.example.model.ProfilePastelColors
 import com.example.model.SimpleDate
+import com.example.model.TpmEntry
 import com.example.model.WomanProfile
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -463,6 +464,154 @@ fun CycleEditorSheet(
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
                     Text(appString(R.string.sheet_cycle_delete))
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun TpmEditorSheet(
+    profileName: String,
+    initialStartEpochDay: Long,
+    existingEntry: TpmEntry?,
+    currentLanguage: AppLanguage,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (
+        startEpochDay: Long,
+        symptoms: List<String>,
+        notes: String?
+    ) -> Unit,
+    onDelete: (() -> Unit)? = null
+) {
+    val monthNames = appStringArray(R.array.month_names)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var startEpoch by remember(existingEntry, initialStartEpochDay) {
+        mutableLongStateOf(existingEntry?.startDateEpochDay ?: initialStartEpochDay)
+    }
+    var selectedSymptomKeys by remember(existingEntry) {
+        val existingMapped = existingEntry?.symptoms?.map { raw ->
+            DefaultSymptomOptions.firstOrNull {
+                it.key.equals(raw, ignoreCase = true) ||
+                    it.legacyLabelPt.equals(raw, ignoreCase = true)
+            }?.key ?: raw
+        }?.toSet() ?: emptySet()
+        mutableStateOf(existingMapped)
+    }
+    var notes by remember(existingEntry) { mutableStateOf(existingEntry?.notes.orEmpty()) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = if (existingEntry == null) {
+                    appString(R.string.sheet_tpm_new, profileName)
+                } else {
+                    appString(R.string.sheet_tpm_edit, profileName)
+                },
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = appString(R.string.today_tpm_optional_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
+            NumberStepperRow(
+                label = appString(R.string.sheet_tpm_start),
+                valueText = SimpleDate.fromEpochDay(startEpoch).formatFullLocalized(monthNames, currentLanguage.tag),
+                onDecrement = {
+                    if (startEpoch > 10000L) startEpoch--
+                },
+                onIncrement = {
+                    if (startEpoch < 40000L) startEpoch++
+                }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(appString(R.string.sheet_cycle_symptoms), style = MaterialTheme.typography.labelMedium)
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                DefaultSymptomOptions.forEach { option ->
+                    val isSelected = option.key in selectedSymptomKeys
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            selectedSymptomKeys = if (isSelected) {
+                                selectedSymptomKeys - option.key
+                            } else {
+                                selectedSymptomKeys + option.key
+                            }
+                        },
+                        label = { Text(appString(option.labelRes)) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { if (it.length <= 300) notes = it },
+                label = { Text(appString(R.string.sheet_cycle_notes)) },
+                maxLines = 3,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(appString(R.string.action_cancel))
+                }
+                Button(
+                    onClick = {
+                        onSave(
+                            startEpoch,
+                            selectedSymptomKeys.toList(),
+                            notes.takeIf { it.isNotBlank() }
+                        )
+                    },
+                    enabled = !isSaving,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("save_tpm_button")
+                ) {
+                    Text(appString(R.string.action_save))
+                }
+            }
+
+            if (onDelete != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(appString(R.string.sheet_tpm_delete))
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))

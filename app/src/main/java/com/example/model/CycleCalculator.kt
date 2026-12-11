@@ -118,7 +118,9 @@ data class DayEvaluation(
     val epochDay: Long,
     val phase: CyclePhase,
     val cycleDay: Int?,
-    val loggedEntry: CycleEntry?
+    val loggedEntry: CycleEntry?,
+    val loggedTpmEntry: TpmEntry? = null,
+    val isTpmActive: Boolean = false
 )
 
 data class CycleOverview(
@@ -134,10 +136,14 @@ data class CycleOverview(
     val fertileWindowEndEpochDay: Long?,
     val daysUntilOvulation: Int?,
     val isInFertileWindowToday: Boolean,
-    val totalLoggedCycles: Int
+    val totalLoggedCycles: Int,
+    val activeTpmEntry: TpmEntry? = null,
+    val activeTpmDayNumber: Int? = null
 )
 
 object CycleCalculator {
+
+    private const val MAX_TPM_SPAN_DAYS = 14L
 
     fun calculateEffectiveCycleLength(profile: WomanProfile, sortedCyclesAsc: List<CycleEntry>): Int {
         val defaultLen = profile.averageCycleLength.toInt().coerceIn(18, 60)
@@ -162,15 +168,55 @@ object CycleCalculator {
         return durations.takeLast(4).average().toInt().coerceIn(1, 15)
     }
 
+    private fun resolveActiveTpmForDay(
+        sortedCyclesAsc: List<CycleEntry>,
+        sortedTpmAsc: List<TpmEntry>,
+        targetEpochDay: Long,
+        phase: CyclePhase
+    ): Pair<TpmEntry?, TpmEntry?> {
+        val loggedAtDay = sortedTpmAsc.firstOrNull { it.startDateEpochDay == targetEpochDay }
+        if (phase == CyclePhase.MENSTRUATION) {
+            return loggedAtDay to null
+        }
+        val candidate = sortedTpmAsc.lastOrNull { it.startDateEpochDay <= targetEpochDay }
+            ?: return loggedAtDay to null
+
+        val nextPeriodStart = sortedCyclesAsc
+            .firstOrNull { it.startDateEpochDay > candidate.startDateEpochDay }
+            ?.startDateEpochDay
+        val nextTpmStart = sortedTpmAsc
+            .firstOrNull { it.startDateEpochDay > candidate.startDateEpochDay }
+            ?.startDateEpochDay
+
+        val maxAllowedEnd = minOf(
+            nextPeriodStart?.minus(1) ?: Long.MAX_VALUE,
+            nextTpmStart?.minus(1) ?: Long.MAX_VALUE,
+            candidate.startDateEpochDay + MAX_TPM_SPAN_DAYS - 1
+        )
+        val active = candidate.takeIf { targetEpochDay in candidate.startDateEpochDay..maxAllowedEnd }
+        return loggedAtDay to active
+    }
+
     fun computeOverview(
         profile: WomanProfile,
         cycles: List<CycleEntry>,
-        todayEpochDay: Long = SimpleDate.todayEpochDay()
+        todayEpochDay: Long = SimpleDate.todayEpochDay(),
+        tpmEntries: List<TpmEntry> = emptyList()
     ): CycleOverview {
         val sortedAsc = cycles.sortedBy { it.startDateEpochDay }
+        val sortedTpmAsc = tpmEntries.sortedBy { it.startDateEpochDay }
         val cycleLen = calculateEffectiveCycleLength(profile, sortedAsc)
         val periodLen = calculateEffectivePeriodLength(profile, sortedAsc)
         val lutealLen = profile.lutealPhaseLength.toInt().coerceIn(10, 18)
+
+        val todayEval = evaluateDay(profile, sortedAsc, todayEpochDay, sortedTpmAsc)
+        val (_, activeTodayTpm) = resolveActiveTpmForDay(
+            sortedCyclesAsc = sortedAsc,
+            sortedTpmAsc = sortedTpmAsc,
+            targetEpochDay = todayEpochDay,
+            phase = todayEval.phase
+        )
+        val activeTpmDay = activeTodayTpm?.let { (todayEpochDay - it.startDateEpochDay + 1).toInt() }
 
         if (sortedAsc.isEmpty()) {
             return CycleOverview(
@@ -186,7 +232,9 @@ object CycleCalculator {
                 fertileWindowEndEpochDay = null,
                 daysUntilOvulation = null,
                 isInFertileWindowToday = false,
-                totalLoggedCycles = 0
+                totalLoggedCycles = 0,
+                activeTpmEntry = activeTodayTpm,
+                activeTpmDayNumber = activeTpmDay
             )
         }
 
@@ -203,7 +251,6 @@ object CycleCalculator {
         val ovulationDay = nextPeriodStart - lutealLen
         val fertileStart = ovulationDay - 5
         val fertileEnd = ovulationDay + 1
-        val todayEval = evaluateDay(profile, sortedAsc, todayEpochDay)
 
         val daysToPeriod = (nextPeriodStart - todayEpochDay).toInt().coerceAtLeast(0)
         val daysToOvulation = (ovulationDay - todayEpochDay).toInt()
@@ -224,18 +271,36 @@ object CycleCalculator {
             fertileWindowEndEpochDay = fertileEnd,
             daysUntilOvulation = daysToOvulation,
             isInFertileWindowToday = todayEpochDay in fertileStart..fertileEnd,
-            totalLoggedCycles = sortedAsc.size
+            totalLoggedCycles = sortedAsc.size,
+            activeTpmEntry = activeTodayTpm,
+            activeTpmDayNumber = activeTpmDay
         )
     }
 
     fun evaluateDay(
         profile: WomanProfile,
         cycles: List<CycleEntry>,
-        targetEpochDay: Long
+        targetEpochDay: Long,
+        tpmEntries: List<TpmEntry> = emptyList()
     ): DayEvaluation {
         val sortedAsc = cycles.sortedBy { it.startDateEpochDay }
+        val sortedTpmAsc = tpmEntries.sortedBy { it.startDateEpochDay }
+
         if (sortedAsc.isEmpty()) {
-            return DayEvaluation(targetEpochDay, CyclePhase.UNKNOWN, null, null)
+            val (loggedTpm, activeTpm) = resolveActiveTpmForDay(
+                sortedCyclesAsc = sortedAsc,
+                sortedTpmAsc = sortedTpmAsc,
+                targetEpochDay = targetEpochDay,
+                phase = CyclePhase.UNKNOWN
+            )
+            return DayEvaluation(
+                epochDay = targetEpochDay,
+                phase = CyclePhase.UNKNOWN,
+                cycleDay = null,
+                loggedEntry = null,
+                loggedTpmEntry = loggedTpm,
+                isTpmActive = activeTpm != null
+            )
         }
 
         val cycleLen = calculateEffectiveCycleLength(profile, sortedAsc)
@@ -247,7 +312,20 @@ object CycleCalculator {
             val endDay = entry.endDateEpochDay ?: (entry.startDateEpochDay + periodLen - 1)
             if (targetEpochDay in entry.startDateEpochDay..endDay) {
                 val cDay = (targetEpochDay - entry.startDateEpochDay + 1).toInt()
-                return DayEvaluation(targetEpochDay, CyclePhase.MENSTRUATION, cDay, entry)
+                val (loggedTpm, activeTpm) = resolveActiveTpmForDay(
+                    sortedCyclesAsc = sortedAsc,
+                    sortedTpmAsc = sortedTpmAsc,
+                    targetEpochDay = targetEpochDay,
+                    phase = CyclePhase.MENSTRUATION
+                )
+                return DayEvaluation(
+                    epochDay = targetEpochDay,
+                    phase = CyclePhase.MENSTRUATION,
+                    cycleDay = cDay,
+                    loggedEntry = entry,
+                    loggedTpmEntry = loggedTpm,
+                    isTpmActive = activeTpm != null
+                )
             }
         }
 
@@ -256,7 +334,20 @@ object CycleCalculator {
         val anchorBefore = sortedAsc.lastOrNull { it.startDateEpochDay <= targetEpochDay }
 
         if (anchorBefore == null) {
-            return DayEvaluation(targetEpochDay, CyclePhase.UNKNOWN, null, null)
+            val (loggedTpm, activeTpm) = resolveActiveTpmForDay(
+                sortedCyclesAsc = sortedAsc,
+                sortedTpmAsc = sortedTpmAsc,
+                targetEpochDay = targetEpochDay,
+                phase = CyclePhase.UNKNOWN
+            )
+            return DayEvaluation(
+                epochDay = targetEpochDay,
+                phase = CyclePhase.UNKNOWN,
+                cycleDay = null,
+                loggedEntry = null,
+                loggedTpmEntry = loggedTpm,
+                isTpmActive = activeTpm != null
+            )
         }
 
         val anchorIndex = sortedAsc.indexOf(anchorBefore)
@@ -282,7 +373,20 @@ object CycleCalculator {
             // If targetEpochDay falls inside a projected period
             if (cycleStart > lastCycle.startDateEpochDay && targetEpochDay in cycleStart..(cycleStart + periodLen - 1)) {
                 val cDay = (targetEpochDay - cycleStart + 1).toInt()
-                return DayEvaluation(targetEpochDay, CyclePhase.PREDICTED_PERIOD, cDay, null)
+                val (loggedTpm, activeTpm) = resolveActiveTpmForDay(
+                    sortedCyclesAsc = sortedAsc,
+                    sortedTpmAsc = sortedTpmAsc,
+                    targetEpochDay = targetEpochDay,
+                    phase = CyclePhase.PREDICTED_PERIOD
+                )
+                return DayEvaluation(
+                    epochDay = targetEpochDay,
+                    phase = CyclePhase.PREDICTED_PERIOD,
+                    cycleDay = cDay,
+                    loggedEntry = null,
+                    loggedTpmEntry = loggedTpm,
+                    isTpmActive = activeTpm != null
+                )
             }
         }
 
@@ -298,6 +402,19 @@ object CycleCalculator {
             else -> CyclePhase.FOLLICULAR
         }
 
-        return DayEvaluation(targetEpochDay, phase, cycleDay, null)
+        val (loggedTpm, activeTpm) = resolveActiveTpmForDay(
+            sortedCyclesAsc = sortedAsc,
+            sortedTpmAsc = sortedTpmAsc,
+            targetEpochDay = targetEpochDay,
+            phase = phase
+        )
+        return DayEvaluation(
+            epochDay = targetEpochDay,
+            phase = phase,
+            cycleDay = cycleDay,
+            loggedEntry = null,
+            loggedTpmEntry = loggedTpm,
+            isTpmActive = activeTpm != null
+        )
     }
 }

@@ -318,4 +318,24 @@
     <string name="feedback_error_empty_message">Escreva a sua sugestão antes de enviar.</string>
     <string name="feedback_error_no_email_app">Não foi encontrada nenhuma aplicação de e-mail neste dispositivo.</string>
     <string name="feedback_status_opened">Aplicação de e-mail aberta para concluir o envio.</string>
+
+    <!-- TPM / PMS -->
+    <string name="action_log_tpm">Início TPM</string>
+    <string name="today_tpm_active_day">TPM ativa · Dia %1$d</string>
+    <string name="today_tpm_start_label">Início TPM</string>
+    <string name="today_tpm_optional_hint">Registo opcional pré-menstrual</string>
+    <string name="calendar_legend_tpm">TPM</string>
+    <string name="calendar_tpm_logged">Início de TPM registado</string>
+    <string name="calendar_tpm_active">Fase de TPM em curso</string>
+    <string name="calendar_edit_tpm">Editar início TPM</string>
+    <string name="calendar_log_tpm_here">Início TPM</string>
+    <string name="sheet_tpm_new">Início TPM · %1$s</string>
+    <string name="sheet_tpm_edit">Editar Início TPM · %1$s</string>
+    <string name="sheet_tpm_start">Data de início da TPM</string>
+    <string name="sheet_tpm_delete">Eliminar registo de TPM</string>
+    <string name="status_tpm_created">Início da TPM registado.</string>
+    <string name="status_tpm_updated">Registo de TPM atualizado.</string>
+    <string name="status_tpm_deleted">Registo de TPM eliminado.</string>
+    <string name="error_save_tpm">Não foi possível guardar o registo de TPM.</string>
+    <string name="error_delete_tpm">Não foi possível eliminar o registo de TPM.</string>
 </resources>

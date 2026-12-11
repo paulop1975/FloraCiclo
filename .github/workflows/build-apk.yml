@@ -83,8 +83,8 @@ jobs:
       - name: Calculate Version
         id: ver
         run: |
-          CODE=$((GITHUB_RUN_NUMBER + 10))
-          NAME="1.0.${GITHUB_RUN_NUMBER}"
+          CODE=$((GITHUB_RUN_NUMBER + 20))
+          NAME="1.1.0"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 

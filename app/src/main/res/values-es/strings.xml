@@ -318,4 +318,24 @@
     <string name="feedback_error_empty_message">Escribe tu sugerencia antes de enviar.</string>
     <string name="feedback_error_no_email_app">No se encontró ninguna aplicación de correo en este dispositivo.</string>
     <string name="feedback_status_opened">Aplicación de correo abierta para completar el envío.</string>
+
+    <!-- TPM / PMS -->
+    <string name="action_log_tpm">Inicio SPM</string>
+    <string name="today_tpm_active_day">SPM activo · Día %1$d</string>
+    <string name="today_tpm_start_label">Inicio SPM</string>
+    <string name="today_tpm_optional_hint">Registro opcional premenstrual</string>
+    <string name="calendar_legend_tpm">SPM</string>
+    <string name="calendar_tpm_logged">Inicio de SPM registrado</string>
+    <string name="calendar_tpm_active">Fase de SPM en curso</string>
+    <string name="calendar_edit_tpm">Editar inicio SPM</string>
+    <string name="calendar_log_tpm_here">Inicio SPM</string>
+    <string name="sheet_tpm_new">Inicio SPM · %1$s</string>
+    <string name="sheet_tpm_edit">Editar Inicio SPM · %1$s</string>
+    <string name="sheet_tpm_start">Fecha de inicio del SPM</string>
+    <string name="sheet_tpm_delete">Eliminar registro de SPM</string>
+    <string name="status_tpm_created">Inicio del SPM registrado.</string>
+    <string name="status_tpm_updated">Registro de SPM actualizado.</string>
+    <string name="status_tpm_deleted">Registro de SPM eliminado.</string>
+    <string name="error_save_tpm">No se pudo guardar el registro de SPM.</string>
+    <string name="error_delete_tpm">No se pudo eliminar el registro de SPM.</string>
 </resources>

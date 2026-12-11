@@ -108,6 +108,7 @@ import com.example.data.PrivacyLockManager
 import com.example.model.CycleEntry
 import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
+import com.example.model.TpmEntry
 import com.example.model.WomanProfile
 import com.example.notifications.InviteNotificationHelper
 import com.example.ui.theme.FloraCicloTheme
@@ -362,6 +363,7 @@ private fun AuthenticatedMainContent(
     val outgoingShares by viewModel.outgoingShares.collectAsStateWithLifecycle()
     val incomingActiveShares by viewModel.incomingActiveShares.collectAsStateWithLifecycle()
     val cyclesState by viewModel.cyclesState.collectAsStateWithLifecycle()
+    val tpmEntriesState by viewModel.tpmEntriesState.collectAsStateWithLifecycle()
     val currentMonth by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDayEpochDay by viewModel.selectedDayEpochDay.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
@@ -416,6 +418,10 @@ private fun AuthenticatedMainContent(
     var showCycleEditor by remember { mutableStateOf(false) }
     var editingCycle by remember { mutableStateOf<CycleEntry?>(null) }
     var cycleEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
+
+    var showTpmEditor by remember { mutableStateOf(false) }
+    var editingTpm by remember { mutableStateOf<TpmEntry?>(null) }
+    var tpmEditorInitialStart by remember { mutableStateOf(SimpleDate.todayEpochDay()) }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -577,6 +583,7 @@ private fun AuthenticatedMainContent(
                                 profilesState = managedProfilesState,
                                 selectedManagedProfile = selectedManagedProfile,
                                 cyclesState = cyclesState,
+                                tpmEntriesState = tpmEntriesState,
                                 currentLanguage = appPreferences.language,
                                 onCreateProfileClick = {
                                     editingProfile = null
@@ -596,6 +603,21 @@ private fun AuthenticatedMainContent(
                                     selectedManagedProfile?.let { managed ->
                                         viewModel.deleteCycleEntry(managed, entry.id)
                                     }
+                                },
+                                onLogTpmClick = {
+                                    editingTpm = null
+                                    tpmEditorInitialStart = SimpleDate.todayEpochDay()
+                                    showTpmEditor = true
+                                },
+                                onEditTpmClick = { entry ->
+                                    editingTpm = entry
+                                    tpmEditorInitialStart = entry.startDateEpochDay
+                                    showTpmEditor = true
+                                },
+                                onDeleteTpmClick = { entry ->
+                                    selectedManagedProfile?.let { managed ->
+                                        viewModel.deleteTpmEntry(managed, entry.id)
+                                    }
                                 }
                             )
                         }
@@ -604,6 +626,7 @@ private fun AuthenticatedMainContent(
                             CalendarScreen(
                                 selectedManagedProfile = selectedManagedProfile,
                                 cyclesState = cyclesState,
+                                tpmEntriesState = tpmEntriesState,
                                 currentMonth = currentMonth,
                                 selectedDayEpochDay = selectedDayEpochDay,
                                 currentLanguage = appPreferences.language,
@@ -624,6 +647,16 @@ private fun AuthenticatedMainContent(
                                     editingCycle = entry
                                     cycleEditorInitialStart = entry.startDateEpochDay
                                     showCycleEditor = true
+                                },
+                                onLogTpmForDay = { epochDay ->
+                                    editingTpm = null
+                                    tpmEditorInitialStart = epochDay
+                                    showTpmEditor = true
+                                },
+                                onEditTpmEntry = { entry ->
+                                    editingTpm = entry
+                                    tpmEditorInitialStart = entry.startDateEpochDay
+                                    showTpmEditor = true
                                 }
                             )
                         }
@@ -734,6 +767,33 @@ private fun AuthenticatedMainContent(
                 {
                     viewModel.deleteCycleEntry(activeManaged, entry.id)
                     showCycleEditor = false
+                }
+            }
+        )
+    }
+
+    if (showTpmEditor && activeManaged != null && activeManaged.canEditCycles) {
+        TpmEditorSheet(
+            profileName = activeManaged.profile.name,
+            initialStartEpochDay = tpmEditorInitialStart,
+            existingEntry = editingTpm,
+            currentLanguage = appPreferences.language,
+            isSaving = isSaving,
+            onDismiss = { showTpmEditor = false },
+            onSave = { startDay, symptoms, notes ->
+                viewModel.saveTpmEntry(
+                    managedProfile = activeManaged,
+                    existingId = editingTpm?.id,
+                    startDateEpochDay = startDay,
+                    symptoms = symptoms,
+                    notes = notes,
+                    onSuccess = { showTpmEditor = false }
+                )
+            },
+            onDelete = editingTpm?.let { entry ->
+                {
+                    viewModel.deleteTpmEntry(activeManaged, entry.id)
+                    showTpmEditor = false
                 }
             }
         )

@@ -318,4 +318,24 @@
     <string name="feedback_error_empty_message">Bitte schreibe deinen Vorschlag vor dem Senden.</string>
     <string name="feedback_error_no_email_app">Auf diesem Gerät wurde keine E-Mail-App gefunden.</string>
     <string name="feedback_status_opened">E-Mail-App zum Abschließen des Versands geöffnet.</string>
+
+    <!-- TPM / PMS -->
+    <string name="action_log_tpm">PMS-Start</string>
+    <string name="today_tpm_active_day">PMS aktiv · Tag %1$d</string>
+    <string name="today_tpm_start_label">PMS-Start</string>
+    <string name="today_tpm_optional_hint">Optionale prämenstruelle Erfassung</string>
+    <string name="calendar_legend_tpm">PMS</string>
+    <string name="calendar_tpm_logged">PMS-Start erfasst</string>
+    <string name="calendar_tpm_active">PMS-Phase aktiv</string>
+    <string name="calendar_edit_tpm">PMS-Start bearbeiten</string>
+    <string name="calendar_log_tpm_here">PMS-Start</string>
+    <string name="sheet_tpm_new">PMS-Start · %1$s</string>
+    <string name="sheet_tpm_edit">PMS-Start bearbeiten · %1$s</string>
+    <string name="sheet_tpm_start">Beginn des PMS</string>
+    <string name="sheet_tpm_delete">PMS-Eintrag löschen</string>
+    <string name="status_tpm_created">PMS-Start erfasst.</string>
+    <string name="status_tpm_updated">PMS-Eintrag aktualisiert.</string>
+    <string name="status_tpm_deleted">PMS-Eintrag gelöscht.</string>
+    <string name="error_save_tpm">PMS-Eintrag konnte nicht gespeichert werden.</string>
+    <string name="error_delete_tpm">PMS-Eintrag konnte nicht gelöscht werden.</string>
 </resources>

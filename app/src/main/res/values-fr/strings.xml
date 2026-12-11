@@ -318,4 +318,24 @@
     <string name="feedback_error_empty_message">Veuillez écrire votre suggestion avant d\'envoyer.</string>
     <string name="feedback_error_no_email_app">Aucune application de messagerie trouvée sur cet appareil.</string>
     <string name="feedback_status_opened">Application de messagerie ouverte pour finaliser l\'envoi.</string>
+
+    <!-- TPM / PMS -->
+    <string name="action_log_tpm">Début SPM</string>
+    <string name="today_tpm_active_day">SPM actif · Jour %1$d</string>
+    <string name="today_tpm_start_label">Début SPM</string>
+    <string name="today_tpm_optional_hint">Suivi optionnel prémenstruel</string>
+    <string name="calendar_legend_tpm">SPM</string>
+    <string name="calendar_tpm_logged">Début du SPM enregistré</string>
+    <string name="calendar_tpm_active">Phase de SPM en cours</string>
+    <string name="calendar_edit_tpm">Modifier début SPM</string>
+    <string name="calendar_log_tpm_here">Début SPM</string>
+    <string name="sheet_tpm_new">Début SPM · %1$s</string>
+    <string name="sheet_tpm_edit">Modifier Début SPM · %1$s</string>
+    <string name="sheet_tpm_start">Date de début du SPM</string>
+    <string name="sheet_tpm_delete">Supprimer l\'entrée SPM</string>
+    <string name="status_tpm_created">Début du SPM enregistré.</string>
+    <string name="status_tpm_updated">Entrée SPM mise à jour.</string>
+    <string name="status_tpm_deleted">Entrée SPM supprimée.</string>
+    <string name="error_save_tpm">Impossible d\'enregistrer l\'entrée SPM.</string>
+    <string name="error_delete_tpm">Impossible de supprimer l\'entrée SPM.</string>
 </resources>

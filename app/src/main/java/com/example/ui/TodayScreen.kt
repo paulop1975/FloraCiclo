@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,11 +32,14 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,20 +71,40 @@ import com.example.model.CycleOverview
 import com.example.model.CyclePhase
 import com.example.model.ManagedProfile
 import com.example.model.SimpleDate
+import com.example.model.TpmEntry
 import com.example.model.WomanProfile
 import com.example.model.localizeSymptom
 import com.example.ui.theme.LocalFloraPhaseColors
+
+private sealed interface TodayHistoryItem {
+    val sortEpochDay: Long
+    val key: String
+
+    data class PeriodItem(val entry: CycleEntry) : TodayHistoryItem {
+        override val sortEpochDay: Long get() = entry.startDateEpochDay
+        override val key: String get() = "cycle_${entry.id}"
+    }
+
+    data class TpmItem(val entry: TpmEntry) : TodayHistoryItem {
+        override val sortEpochDay: Long get() = entry.startDateEpochDay
+        override val key: String get() = "tpm_${entry.id}"
+    }
+}
 
 @Composable
 fun TodayScreen(
     profilesState: UiState<List<ManagedProfile>>,
     selectedManagedProfile: ManagedProfile?,
     cyclesState: UiState<List<CycleEntry>>,
+    tpmEntriesState: UiState<List<TpmEntry>>,
     currentLanguage: AppLanguage,
     onCreateProfileClick: () -> Unit,
     onLogPeriodClick: () -> Unit,
     onEditCycleClick: (CycleEntry) -> Unit,
-    onDeleteCycleClick: (CycleEntry) -> Unit
+    onDeleteCycleClick: (CycleEntry) -> Unit,
+    onLogTpmClick: () -> Unit,
+    onEditTpmClick: (TpmEntry) -> Unit,
+    onDeleteTpmClick: (TpmEntry) -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -100,17 +124,26 @@ fun TodayScreen(
                     EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
                 } else {
                     val cycles = (cyclesState as? UiState.Success)?.data ?: emptyList()
-                    val overview = remember(selectedManagedProfile.profile, cycles) {
-                        CycleCalculator.computeOverview(selectedManagedProfile.profile, cycles)
+                    val tpmEntries = (tpmEntriesState as? UiState.Success)?.data ?: emptyList()
+                    val overview = remember(selectedManagedProfile.profile, cycles, tpmEntries) {
+                        CycleCalculator.computeOverview(
+                            profile = selectedManagedProfile.profile,
+                            cycles = cycles,
+                            tpmEntries = tpmEntries
+                        )
                     }
                     TodayContent(
                         managedProfile = selectedManagedProfile,
                         cyclesState = cyclesState,
+                        tpmEntriesState = tpmEntriesState,
                         overview = overview,
                         currentLanguage = currentLanguage,
                         onLogPeriodClick = onLogPeriodClick,
                         onEditCycleClick = onEditCycleClick,
-                        onDeleteCycleClick = onDeleteCycleClick
+                        onDeleteCycleClick = onDeleteCycleClick,
+                        onLogTpmClick = onLogTpmClick,
+                        onEditTpmClick = onEditTpmClick,
+                        onDeleteTpmClick = onDeleteTpmClick
                     )
                 }
             }
@@ -122,15 +155,27 @@ fun TodayScreen(
 private fun TodayContent(
     managedProfile: ManagedProfile,
     cyclesState: UiState<List<CycleEntry>>,
+    tpmEntriesState: UiState<List<TpmEntry>>,
     overview: CycleOverview,
     currentLanguage: AppLanguage,
     onLogPeriodClick: () -> Unit,
     onEditCycleClick: (CycleEntry) -> Unit,
-    onDeleteCycleClick: (CycleEntry) -> Unit
+    onDeleteCycleClick: (CycleEntry) -> Unit,
+    onLogTpmClick: () -> Unit,
+    onEditTpmClick: (TpmEntry) -> Unit,
+    onDeleteTpmClick: (TpmEntry) -> Unit
 ) {
     val profile = managedProfile.profile
     val canEdit = managedProfile.canEditCycles
     val cycles = (cyclesState as? UiState.Success)?.data ?: emptyList()
+    val tpmEntries = (tpmEntriesState as? UiState.Success)?.data ?: emptyList()
+    val historyItems = remember(cycles, tpmEntries) {
+        (cycles.map { TodayHistoryItem.PeriodItem(it) } + tpmEntries.map { TodayHistoryItem.TpmItem(it) })
+            .sortedWith(
+                compareByDescending<TodayHistoryItem> { it.sortEpochDay }
+                    .thenBy { if (it is TodayHistoryItem.PeriodItem) 0 else 1 }
+            )
+    }
     val phasePalette = LocalFloraPhaseColors.current
     val monthNames = appStringArray(R.array.month_names)
 
@@ -179,7 +224,8 @@ private fun TodayContent(
                 profile = profile,
                 overview = overview,
                 canEdit = canEdit,
-                onLogPeriodClick = onLogPeriodClick
+                onLogPeriodClick = onLogPeriodClick,
+                onLogTpmClick = onLogTpmClick
             )
         }
 
@@ -255,75 +301,89 @@ private fun TodayContent(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = appString(R.string.today_logs_count, cycles.size),
+                    text = appString(R.string.today_logs_count, historyItems.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        when (cyclesState) {
-            UiState.Loading -> {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                    }
+        val isHistoryLoading = cyclesState is UiState.Loading && tpmEntriesState is UiState.Loading
+        val historyError = (cyclesState as? UiState.Error)?.message ?: (tpmEntriesState as? UiState.Error)?.message
+
+        if (isHistoryLoading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
                 }
             }
-            is UiState.Error -> {
-                item { ErrorBanner(cyclesState.message) }
+        } else {
+            if (historyError != null) {
+                item { ErrorBanner(historyError) }
             }
-            is UiState.Success -> {
-                if (cycles.isEmpty()) {
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
-                            modifier = Modifier.fillMaxWidth()
+            if (historyItems.isEmpty() && historyError == null) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Column(
-                                modifier = Modifier.padding(22.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(34.dp)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = appString(R.string.today_no_periods_for, profile.name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = appString(R.string.today_no_periods_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = appString(R.string.today_no_periods_for, profile.name),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = appString(R.string.today_no_periods_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
-                } else {
-                    items(cycles, key = { it.id }) { entry ->
-                        CycleHistoryItemCard(
-                            entry = entry,
-                            defaultPeriodLength = overview.effectivePeriodLength,
-                            monthNames = monthNames,
-                            languageTag = currentLanguage.tag,
-                            canEdit = canEdit,
-                            onEdit = { onEditCycleClick(entry) },
-                            onDelete = { onDeleteCycleClick(entry) }
-                        )
+                }
+            } else {
+                items(historyItems, key = { it.key }) { item ->
+                    when (item) {
+                        is TodayHistoryItem.PeriodItem -> {
+                            CycleHistoryItemCard(
+                                entry = item.entry,
+                                defaultPeriodLength = overview.effectivePeriodLength,
+                                monthNames = monthNames,
+                                languageTag = currentLanguage.tag,
+                                canEdit = canEdit,
+                                onEdit = { onEditCycleClick(item.entry) },
+                                onDelete = { onDeleteCycleClick(item.entry) }
+                            )
+                        }
+                        is TodayHistoryItem.TpmItem -> {
+                            TpmHistoryItemCard(
+                                entry = item.entry,
+                                monthNames = monthNames,
+                                languageTag = currentLanguage.tag,
+                                canEdit = canEdit,
+                                onEdit = { onEditTpmClick(item.entry) },
+                                onDelete = { onDeleteTpmClick(item.entry) }
+                            )
+                        }
                     }
                 }
             }
@@ -338,7 +398,8 @@ private fun CycleHeroCard(
     profile: WomanProfile,
     overview: CycleOverview,
     canEdit: Boolean,
-    onLogPeriodClick: () -> Unit
+    onLogPeriodClick: () -> Unit,
+    onLogTpmClick: () -> Unit
 ) {
     val (badgeBg, badgeFg) = phaseColors(overview.currentPhase)
     val gradient = Brush.linearGradient(
@@ -371,6 +432,32 @@ private fun CycleHeroCard(
                     color = badgeFg,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
+            }
+
+            if (overview.activeTpmDayNumber != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Spa,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = appString(R.string.today_tpm_active_day, overview.activeTpmDayNumber),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -445,24 +532,59 @@ private fun CycleHeroCard(
             if (canEdit) {
                 Spacer(modifier = Modifier.height(18.dp))
 
-                Button(
-                    onClick = onLogPeriodClick,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("today_log_period_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = appString(R.string.action_log_period),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Button(
+                        onClick = onLogPeriodClick,
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp)
+                            .testTag("today_log_period_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = appString(R.string.action_log_period),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = onLogTpmClick,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp)
+                            .testTag("today_log_tpm_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Spa,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = appString(R.string.action_log_tpm),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
                 }
             }
         }
@@ -637,6 +759,116 @@ private fun CycleHistoryItemCard(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (canEdit) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = appString(R.string.action_edit),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = appString(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            if (entry.symptoms.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    entry.symptoms.forEach { symptom ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = localizeSymptom(symptom, resources),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!entry.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = entry.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TpmHistoryItemCard(
+    entry: TpmEntry,
+    monthNames: Array<String>,
+    languageTag: String,
+    canEdit: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val resources = LocalAppResources.current
+    val startStr = SimpleDate.fromEpochDay(entry.startDateEpochDay).formatFullLocalized(monthNames, languageTag)
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Spa,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = startStr,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = appString(R.string.today_tpm_start_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
                 if (canEdit) {

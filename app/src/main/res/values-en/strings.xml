@@ -318,4 +318,24 @@
     <string name="feedback_error_empty_message">Please write your suggestion before sending.</string>
     <string name="feedback_error_no_email_app">No email app was found on this device.</string>
     <string name="feedback_status_opened">Email app opened to finish sending.</string>
+
+    <!-- TPM / PMS -->
+    <string name="action_log_tpm">PMS Start</string>
+    <string name="today_tpm_active_day">PMS active · Day %1$d</string>
+    <string name="today_tpm_start_label">PMS start</string>
+    <string name="today_tpm_optional_hint">Optional premenstrual log</string>
+    <string name="calendar_legend_tpm">PMS</string>
+    <string name="calendar_tpm_logged">PMS start logged</string>
+    <string name="calendar_tpm_active">PMS phase active</string>
+    <string name="calendar_edit_tpm">Edit PMS start</string>
+    <string name="calendar_log_tpm_here">PMS Start</string>
+    <string name="sheet_tpm_new">PMS Start · %1$s</string>
+    <string name="sheet_tpm_edit">Edit PMS Start · %1$s</string>
+    <string name="sheet_tpm_start">PMS start date</string>
+    <string name="sheet_tpm_delete">Delete PMS entry</string>
+    <string name="status_tpm_created">PMS start logged.</string>
+    <string name="status_tpm_updated">PMS entry updated.</string>
+    <string name="status_tpm_deleted">PMS entry deleted.</string>
+    <string name="error_save_tpm">Could not save PMS entry.</string>
+    <string name="error_delete_tpm">Could not delete PMS entry.</string>
 </resources>
