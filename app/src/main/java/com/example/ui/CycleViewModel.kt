@@ -256,6 +256,16 @@ class CycleViewModel(
         _selectedProfileKey.value = profileKey
     }
 
+    fun selectAdjacentProfile(step: Int) {
+        val profiles = (managedProfilesState.value as? UiState.Success)?.data ?: return
+        val nextKey = resolveAdjacentProfileKey(
+            profileKeys = profiles.map { it.stableKey },
+            currentKey = selectedManagedProfile.value?.stableKey,
+            step = step
+        ) ?: return
+        _selectedProfileKey.value = nextKey
+    }
+
     fun selectDay(epochDay: Long) {
         _selectedDayEpochDay.value = epochDay
     }
@@ -575,4 +585,15 @@ class CycleViewModel(
         const val TAG = "CycleVM"
         const val STOP_TIMEOUT_MILLIS = 5000L
     }
+}
+
+internal fun resolveAdjacentProfileKey(
+    profileKeys: List<String>,
+    currentKey: String?,
+    step: Int
+): String? {
+    if (profileKeys.size <= 1 || step == 0) return null
+    val currentIndex = profileKeys.indexOf(currentKey).let { if (it >= 0) it else 0 }
+    val nextIndex = ((currentIndex + step) % profileKeys.size + profileKeys.size) % profileKeys.size
+    return profileKeys[nextIndex]
 }

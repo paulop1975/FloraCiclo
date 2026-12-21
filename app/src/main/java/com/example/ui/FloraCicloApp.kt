@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -593,6 +594,8 @@ private fun AuthenticatedMainContent(
                                     editingProfile = null
                                     showProfileEditor = true
                                 },
+                                onSwipeNextProfile = { viewModel.selectAdjacentProfile(1) },
+                                onSwipePreviousProfile = { viewModel.selectAdjacentProfile(-1) },
                                 onLogPeriodClick = {
                                     editingCycle = null
                                     isClosingCycle = false
@@ -954,7 +957,15 @@ private fun FloraTopHeader(
         }
 
         if (profiles.isNotEmpty()) {
+            val profileRowState = rememberLazyListState()
+            LaunchedEffect(selectedProfile?.stableKey, profiles) {
+                val activeIdx = profiles.indexOfFirst { it.stableKey == selectedProfile?.stableKey }
+                if (activeIdx >= 0) {
+                    profileRowState.animateScrollToItem(activeIdx)
+                }
+            }
             LazyRow(
+                state = profileRowState,
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
