@@ -264,24 +264,39 @@ suspend fun registerWithEmailPassword(
     password: String,
     languageTag: String
 ): Result<com.google.firebase.auth.FirebaseUser> = runCatchingAuth {
-    val auth = Firebase.auth
-    auth.setLanguageCode(languageTag)
-    val cleanEmail = email.trim().lowercase()
-    val cleanName = displayName.trim().take(80)
+    // Run inside NonCancellable because AuthStateListener immediately unmounts
+    // AuthScreen after createUserWithEmailAndPassword succeeds, which otherwise
+    // cancels rememberCoroutineScope() before sendEmailVerification() is called.
+    withContext(NonCancellable) {
+        val auth = Firebase.auth
+        auth.setLanguageCode(languageTag)
+        val cleanEmail = email.trim().lowercase()
+        val cleanName = displayName.trim().take(80)
 
-    val result = auth.createUserWithEmailAndPassword(cleanEmail, password).await()
-    val user = result.user ?: throw AuthFailureException(EmailAuthError.GENERIC)
+        val result = auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+        val user = result.user ?: throw AuthFailureException(EmailAuthError.GENERIC)
 
-    if (cleanName.isNotEmpty()) {
-        val profileUpdate = com.google.firebase.auth.UserProfileChangeRequest.Builder()
-            .setDisplayName(cleanName)
-            .build()
-        user.updateProfile(profileUpdate).await()
+        if (cleanName.isNotEmpty()) {
+            try {
+                val profileUpdate = com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                    .setDisplayName(cleanName)
+                    .build()
+                user.updateProfile(profileUpdate).await()
+            } catch (e: Exception) {
+                Log.w("Auth", "Failed to update displayName after registration", e)
+            }
+        }
+
+        user.sendEmailVerification().await()
+        Log.i("Auth", "Verification email sent for uid=${user.uid}")
+
+        try {
+            user.reload().await()
+        } catch (e: Exception) {
+            Log.w("Auth", "Failed to reload user after registration", e)
+        }
+        auth.currentUser ?: user
     }
-
-    user.sendEmailVerification().await()
-    user.reload().await()
-    auth.currentUser ?: user
 }
 
 suspend fun sendPasswordReset(
@@ -296,21 +311,26 @@ suspend fun sendPasswordReset(
 suspend fun resendVerificationEmail(
     languageTag: String
 ): Result<Unit> = runCatchingAuth {
-    val auth = Firebase.auth
-    auth.setLanguageCode(languageTag)
-    val user = auth.currentUser ?: throw AuthFailureException(EmailAuthError.USER_NOT_FOUND)
-    user.sendEmailVerification().await()
+    withContext(NonCancellable) {
+        val auth = Firebase.auth
+        auth.setLanguageCode(languageTag)
+        val user = auth.currentUser ?: throw AuthFailureException(EmailAuthError.USER_NOT_FOUND)
+        user.sendEmailVerification().await()
+        Log.i("Auth", "Verification email resent for uid=${user.uid}")
+    }
 }
 
 suspend fun reloadAndCheckEmailVerified(): Result<Boolean> = runCatchingAuth {
-    val auth = Firebase.auth
-    val user = auth.currentUser ?: return@runCatchingAuth false
-    user.reload().await()
-    val verified = auth.currentUser?.isEmailVerified == true
-    if (verified) {
-        auth.currentUser?.getIdToken(true)?.await()
+    withContext(NonCancellable) {
+        val auth = Firebase.auth
+        val user = auth.currentUser ?: return@withContext false
+        user.reload().await()
+        val verified = auth.currentUser?.isEmailVerified == true
+        if (verified) {
+            auth.currentUser?.getIdToken(true)?.await()
+        }
+        verified
     }
-    verified
 }
 
 suspend fun reauthenticateWithPassword(currentPassword: String): Result<Unit> = runCatchingAuth {
