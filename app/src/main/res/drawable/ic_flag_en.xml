@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="24dp"
+    android:viewportWidth="36"
+    android:viewportHeight="24">
+    <!-- Navy background -->
+    <path
+        android:fillColor="#012169"
+        android:pathData="M0,0H36V24H0Z" />
+    <!-- White diagonal saltire -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.8"
+        android:pathData="M0,0L36,24M36,0L0,24" />
+    <!-- Red diagonal saltire -->
+    <path
+        android:strokeColor="#C8102E"
+        android:strokeWidth="2.0"
+        android:pathData="M0,0L36,24M36,0L0,24" />
+    <!-- White central cross -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14.4,0H21.6V24H14.4Z M0,8.4H36V15.6H0Z" />
+    <!-- Red central cross -->
+    <path
+        android:fillColor="#C8102E"
+        android:pathData="M15.8,0H20.2V24H15.8Z M0,9.8H36V14.2H0Z" />
+</vector>

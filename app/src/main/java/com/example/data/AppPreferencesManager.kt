@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.annotation.DrawableRes
+import com.example.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -13,12 +15,15 @@ import java.util.Locale
 
 private val Context.appPrefsDataStore by preferencesDataStore(name = "flora_app_prefs")
 
-enum class AppLanguage(val tag: String, val nativeName: String) {
-    PT("pt", "Português"),
-    ES("es", "Español"),
-    FR("fr", "Français"),
-    EN("en", "English"),
-    DE("de", "Deutsch");
+enum class AppLanguage(
+    val tag: String,
+    val nativeName: String,
+    @param:DrawableRes val flagRes: Int
+) {
+    PT("pt", "Português", R.drawable.ic_flag_pt),
+    ES("es", "Español", R.drawable.ic_flag_es),
+    FR("fr", "Français", R.drawable.ic_flag_fr),
+    EN("en", "English", R.drawable.ic_flag_en);
 
     companion object {
         fun fromTag(tag: String?): AppLanguage? =

@@ -28,6 +28,7 @@
     <string name="nav_today">Hoy</string>
     <string name="nav_calendar">Calendario</string>
     <string name="nav_profiles">Perfiles</string>
+    <string name="nav_settings">Ajustes</string>
     <string name="header_lock_cd">Bloquear aplicación</string>
 
     <!-- Common Actions -->
@@ -129,6 +130,7 @@
 
     <!-- App Settings -->
     <string name="settings_section_title">Configuración de la App</string>
+    <string name="settings_screen_subtitle">Apariencia, idioma, privacidad y cuenta</string>
     <string name="settings_theme_label">Apariencia</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>

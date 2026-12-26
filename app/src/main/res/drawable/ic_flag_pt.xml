@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="24dp"
+    android:viewportWidth="36"
+    android:viewportHeight="24">
+    <!-- Left green band (2/5 width) -->
+    <path
+        android:fillColor="#006600"
+        android:pathData="M0,0H14.4V24H0Z" />
+    <!-- Right red band (3/5 width) -->
+    <path
+        android:fillColor="#FF0000"
+        android:pathData="M14.4,0H36V24H14.4Z" />
+    <!-- Golden armillary sphere -->
+    <path
+        android:fillColor="#FFFF00"
+        android:pathData="M14.4,7.2A4.8,4.8 0 1,1 14.39,7.2Z" />
+    <path
+        android:fillColor="#D99B00"
+        android:pathData="M14.4,8.0A4.0,4.0 0 1,0 14.4,16.0A4.0,4.0 0 1,0 14.4,8.0ZM14.4,9.0A3.0,3.0 0 1,1 14.4,15.0A3.0,3.0 0 1,1 14.4,9.0Z" />
+    <!-- Red shield border -->
+    <path
+        android:fillColor="#DA291C"
+        android:pathData="M11.9,9.2H16.9V12.8C16.9,14.5 15.8,15.6 14.4,16.1C13.0,15.6 11.9,14.5 11.9,12.8Z" />
+    <!-- Inner white shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12.9,10.2H15.9V12.7C15.9,13.9 15.2,14.7 14.4,15.1C13.6,14.7 12.9,13.9 12.9,12.7Z" />
+    <!-- Five blue quinas -->
+    <path
+        android:fillColor="#003399"
+        android:pathData="M14.1,10.8H14.7V11.6H14.1Z M14.1,12.1H14.7V12.9H14.1Z M14.1,13.4H14.7V14.2H14.1Z M13.2,12.1H13.8V12.9H13.2Z M15.0,12.1H15.6V12.9H15.0Z" />
+</vector>

@@ -28,6 +28,7 @@
     <string name="nav_today">Aujourd\'hui</string>
     <string name="nav_calendar">Calendrier</string>
     <string name="nav_profiles">Profils</string>
+    <string name="nav_settings">Paramètres</string>
     <string name="header_lock_cd">Verrouiller l\'application</string>
 
     <!-- Common Actions -->
@@ -129,6 +130,7 @@
 
     <!-- App Settings -->
     <string name="settings_section_title">Paramètres de l\'App</string>
+    <string name="settings_screen_subtitle">Apparence, langue, confidentialité et compte</string>
     <string name="settings_theme_label">Apparence</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>

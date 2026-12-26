@@ -36,11 +36,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
@@ -127,6 +128,7 @@ import kotlinx.coroutines.launch
 const val ROUTE_TODAY = "today"
 const val ROUTE_CALENDAR = "calendar"
 const val ROUTE_PROFILES = "profiles"
+const val ROUTE_SETTINGS = "settings"
 
 private data class NavDestination(
     val route: String,
@@ -138,7 +140,8 @@ private data class NavDestination(
 private val TopDestinations = listOf(
     NavDestination(ROUTE_TODAY, R.string.nav_today, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
     NavDestination(ROUTE_CALENDAR, R.string.nav_calendar, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-    NavDestination(ROUTE_PROFILES, R.string.nav_profiles, Icons.Filled.Group, Icons.Outlined.Group)
+    NavDestination(ROUTE_PROFILES, R.string.nav_profiles, Icons.Filled.Group, Icons.Outlined.Group),
+    NavDestination(ROUTE_SETTINGS, R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings)
 )
 
 @Composable
@@ -518,6 +521,7 @@ private fun AuthenticatedMainContent(
                     FloraTopHeader(
                         profiles = (managedProfilesState as? UiState.Success)?.data ?: emptyList(),
                         selectedProfile = selectedManagedProfile,
+                        currentLanguage = appPreferences.language,
                         isLockEnabled = lockConfig.isLockEnabled,
                         includeStartInset = !useNavRail,
                         onSelectProfile = { viewModel.selectProfile(it.stableKey) },
@@ -526,10 +530,7 @@ private fun AuthenticatedMainContent(
                                 sharingProfile = managed.profile
                             }
                         },
-                        onAddProfileClick = {
-                            editingProfile = null
-                            showProfileEditor = true
-                        },
+                        onSelectLanguage = onSelectLanguage,
                         onLockNow = onLockNow
                     )
                 },
@@ -714,20 +715,12 @@ private fun AuthenticatedMainContent(
 
                         composable(ROUTE_PROFILES) {
                             ProfilesScreen(
-                                uid = uid,
-                                userDisplayName = userDisplayName,
-                                userEmail = userEmail,
                                 profilesState = managedProfilesState,
                                 selectedProfileKey = selectedManagedProfile?.stableKey,
                                 pendingInvites = pendingInvites,
                                 outgoingShares = outgoingShares,
                                 incomingActiveShares = incomingActiveShares,
                                 isManagingShare = isManagingShare,
-                                lockConfig = lockConfig,
-                                lockManager = lockManager,
-                                appPreferences = appPreferences,
-                                onSelectLanguage = onSelectLanguage,
-                                onSelectThemeMode = onSelectThemeMode,
                                 onSelectProfile = { managed ->
                                     viewModel.selectProfile(managed.stableKey)
                                     navController.navigate(ROUTE_TODAY) {
@@ -760,7 +753,20 @@ private fun AuthenticatedMainContent(
                                 },
                                 onLeaveSharedProfile = { share ->
                                     viewModel.declineOrLeaveShare(share, isLeaving = true)
-                                },
+                                }
+                            )
+                        }
+
+                        composable(ROUTE_SETTINGS) {
+                            SettingsScreen(
+                                uid = uid,
+                                userDisplayName = userDisplayName,
+                                userEmail = userEmail,
+                                lockConfig = lockConfig,
+                                lockManager = lockManager,
+                                appPreferences = appPreferences,
+                                onSelectLanguage = onSelectLanguage,
+                                onSelectThemeMode = onSelectThemeMode,
                                 onLockNow = onLockNow,
                                 onSignOut = onSignOut
                             )
@@ -881,11 +887,12 @@ private fun AuthenticatedMainContent(
 private fun FloraTopHeader(
     profiles: List<ManagedProfile>,
     selectedProfile: ManagedProfile?,
+    currentLanguage: AppLanguage,
     isLockEnabled: Boolean,
     includeStartInset: Boolean,
     onSelectProfile: (ManagedProfile) -> Unit,
     onShareActiveProfileClick: () -> Unit,
-    onAddProfileClick: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onLockNow: () -> Unit
 ) {
     val headerSides = if (includeStartInset) {
@@ -941,18 +948,10 @@ private fun FloraTopHeader(
                         )
                     }
                 }
-                IconButton(
-                    onClick = onAddProfileClick,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("header_add_profile_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = appString(R.string.action_add_profile),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
+                HeaderFlagLanguageSelector(
+                    currentLanguage = currentLanguage,
+                    onSelectLanguage = onSelectLanguage
+                )
             }
         }
 

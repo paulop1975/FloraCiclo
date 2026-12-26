@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material3.Button
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.AppLanguage
+import com.example.ui.LanguageFlagIcon
 import com.example.ui.appString
 
 @Composable
@@ -135,13 +135,14 @@ fun AuthScreen(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
-                                contentDescription = appString(R.string.auth_language_label),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                            LanguageFlagIcon(
+                                language = currentLanguage,
+                                width = 22.dp,
+                                height = 15.dp,
+                                cornerRadius = 3.dp,
+                                contentDescription = appString(R.string.auth_language_label)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = currentLanguage.nativeName,
                                 style = MaterialTheme.typography.labelLarge,
@@ -165,7 +166,16 @@ fun AuthScreen(
                             val selected = lang == currentLanguage
                             DropdownMenuItem(
                                 text = { Text(lang.nativeName) },
-                                leadingIcon = if (selected) {
+                                leadingIcon = {
+                                    LanguageFlagIcon(
+                                        language = lang,
+                                        width = 24.dp,
+                                        height = 16.dp,
+                                        cornerRadius = 3.dp,
+                                        contentDescription = null
+                                    )
+                                },
+                                trailingIcon = if (selected) {
                                     {
                                         Icon(
                                             imageVector = Icons.Outlined.Check,

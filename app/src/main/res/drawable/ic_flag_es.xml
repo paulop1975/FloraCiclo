@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="24dp"
+    android:viewportWidth="36"
+    android:viewportHeight="24">
+    <!-- Top red stripe (1/4) -->
+    <path
+        android:fillColor="#AA151B"
+        android:pathData="M0,0H36V6H0Z" />
+    <!-- Middle gold stripe (2/4) -->
+    <path
+        android:fillColor="#F1BF00"
+        android:pathData="M0,6H36V18H0Z" />
+    <!-- Bottom red stripe (1/4) -->
+    <path
+        android:fillColor="#AA151B"
+        android:pathData="M0,18H36V24H0Z" />
+    <!-- Simplified coat of arms emblem -->
+    <path
+        android:fillColor="#8C5A2B"
+        android:pathData="M9.0,9.8H9.8V14.6H9.0Z M14.2,9.8H15.0V14.6H14.2Z" />
+    <path
+        android:fillColor="#AA151B"
+        android:pathData="M10.1,9.5H13.9V13.2C13.9,14.5 13.0,15.2 12.0,15.5C11.0,15.2 10.1,14.5 10.1,13.2Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12.0,9.5H13.9V12.2H12.0Z" />
+    <path
+        android:fillColor="#F1BF00"
+        android:pathData="M10.1,12.2H13.9V13.2C13.9,14.2 13.1,14.9 12.0,15.2C10.9,14.9 10.1,14.2 10.1,13.2Z" />
+    <path
+        android:fillColor="#0055A4"
+        android:pathData="M11.3,11.6A0.7,0.7 0 1,1 11.29,11.6Z" />
+    <!-- Crown -->
+    <path
+        android:fillColor="#D4A017"
+        android:pathData="M10.4,8.6L11.2,7.8L12.0,8.5L12.8,7.8L13.6,8.6L13.4,9.3H10.6Z" />
+</vector>
