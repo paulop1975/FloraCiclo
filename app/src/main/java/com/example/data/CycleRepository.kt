@@ -333,6 +333,66 @@ class CycleRepository(
         }
     }
 
+    suspend fun deleteAllUserData(userEmail: String?): Result<Unit> {
+        var currentPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val uid = requireUserId()
+            val emailLower = userEmail?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+
+            val userRef = db.collection("users").document(uid)
+            val profilesSnapshot = userRef.collection("profiles").get().await()
+            for (profileDoc in profilesSnapshot.documents) {
+                val profileRef = profileDoc.reference
+                currentPath = profileRef.path
+                profileRef.collection("cycles").get().await().documents.forEach { doc ->
+                    ops.add { it.delete(doc.reference) }
+                }
+                profileRef.collection("tpm").get().await().documents.forEach { doc ->
+                    ops.add { it.delete(doc.reference) }
+                }
+                profileRef.collection("members").get().await().documents.forEach { doc ->
+                    ops.add { it.delete(doc.reference) }
+                }
+                ops.add { it.delete(profileRef) }
+            }
+
+            currentPath = "shares"
+            db.collection("shares").whereEqualTo("ownerUid", uid).get().await().documents.forEach { doc ->
+                ops.add { it.delete(doc.reference) }
+            }
+
+            db.collection("shares").whereEqualTo("memberUid", uid).get().await().documents.forEach { doc ->
+                val ownerUid = doc.getString("ownerUid")
+                val profileId = doc.getString("profileId")
+                if (!ownerUid.isNullOrBlank() && !profileId.isNullOrBlank()) {
+                    val memberRef = db.collection("users").document(ownerUid)
+                        .collection("profiles").document(profileId)
+                        .collection("members").document(uid)
+                    ops.add { it.delete(memberRef) }
+                }
+                ops.add { it.delete(doc.reference) }
+            }
+
+            if (emailLower != null && auth.currentUser?.isEmailVerified == true) {
+                db.collection("shares").whereEqualTo("targetEmail", emailLower).get().await().documents.forEach { doc ->
+                    ops.add { it.delete(doc.reference) }
+                }
+            }
+
+            currentPath = userRef.path
+            ops.add { it.delete(userRef) }
+
+            commitBatchOperations(ops)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, currentPath)
+            Result.failure(e)
+        }
+    }
+
     fun observeCycles(
         ownerUid: String,
         profileId: String,

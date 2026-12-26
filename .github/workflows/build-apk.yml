@@ -84,7 +84,7 @@ jobs:
         id: ver
         run: |
           CODE=$((GITHUB_RUN_NUMBER + 22))
-          NAME="1.4.1"
+          NAME="1.5.0"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 

@@ -25,7 +25,9 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
@@ -80,13 +82,17 @@ fun SettingsScreen(
     uid: String,
     userDisplayName: String,
     userEmail: String?,
+    hasPasswordProvider: Boolean,
+    hasGoogleProvider: Boolean,
     lockConfig: PrivacyLockConfig,
     lockManager: PrivacyLockManager,
     appPreferences: AppPreferences,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onLockNow: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteCloudAndLocalData: suspend () -> Result<Unit>,
+    onAccountDeleted: () -> Unit
 ) {
     val context = LocalContext.current
     val resources = LocalAppResources.current
@@ -94,6 +100,9 @@ fun SettingsScreen(
     val biometricHardwareReady = remember(context) { BiometricHelper.isBiometricAvailable(context) }
 
     var showPinEditor by remember { mutableStateOf(false) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var accountFeedback by remember { mutableStateOf<String?>(null) }
     var localPin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var pinVisible by remember { mutableStateOf(false) }
@@ -520,7 +529,7 @@ fun SettingsScreen(
                 FeedbackSectionCard(defaultEmail = userEmail.orEmpty())
             }
 
-            // Connected Google Account Card
+            // Connected Account Card
             item {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
@@ -536,7 +545,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = userDisplayName.ifBlank { appString(R.string.default_google_user_name) },
+                            text = userDisplayName.ifBlank { appString(R.string.default_user_name) },
                             style = MaterialTheme.typography.titleMedium
                         )
                         if (!userEmail.isNullOrBlank()) {
@@ -546,13 +555,39 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        AnimatedVisibility(visible = accountFeedback != null) {
+                            Text(
+                                text = accountFeedback.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(14.dp))
+                        if (hasPasswordProvider) {
+                            OutlinedButton(
+                                onClick = {
+                                    accountFeedback = null
+                                    showChangePasswordDialog = true
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("account_change_password_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Key,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(appString(R.string.account_change_password_button))
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                         OutlinedButton(
                             onClick = onSignOut,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("account_sign_out_button")
@@ -563,7 +598,26 @@ fun SettingsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(appString(R.string.account_sign_out_google))
+                            Text(appString(R.string.account_sign_out))
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { showDeleteAccountDialog = true },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("account_delete_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(appString(R.string.account_delete_button))
                         }
                     }
                 }
@@ -571,6 +625,29 @@ fun SettingsScreen(
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
+    }
+
+    if (showChangePasswordDialog) {
+        ChangePasswordDialog(
+            onDismiss = { showChangePasswordDialog = false },
+            onSuccess = {
+                showChangePasswordDialog = false
+                accountFeedback = resources.getString(R.string.account_password_updated)
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountDialog(
+            hasPasswordProvider = hasPasswordProvider,
+            hasGoogleProvider = hasGoogleProvider,
+            onDismiss = { showDeleteAccountDialog = false },
+            onDeleteCloudAndLocalData = onDeleteCloudAndLocalData,
+            onAccountDeleted = {
+                showDeleteAccountDialog = false
+                onAccountDeleted()
+            }
+        )
     }
 }
 

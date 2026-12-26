@@ -22,7 +22,7 @@
     <string name="lock_biometric_failed">Biometrics not recognized. Try again or use your PIN.</string>
     <string name="lock_pin_backspace_cd">Delete digit</string>
     <string name="lock_error_invalid_pin">Incorrect PIN. Please try again.</string>
-    <string name="lock_sign_out_link">Sign out of Google</string>
+    <string name="lock_sign_out_link">Sign out</string>
 
     <!-- Navigation & Header -->
     <string name="nav_today">Today</string>
@@ -346,4 +346,60 @@
     <string name="status_tpm_deleted">PMS entry deleted.</string>
     <string name="error_save_tpm">Could not save PMS entry.</string>
     <string name="error_delete_tpm">Could not delete PMS entry.</string>
+
+    <!-- Email/Password Auth, Verification & Account Management -->
+    <string name="auth_tab_sign_in">Sign in</string>
+    <string name="auth_tab_register">Create account</string>
+    <string name="auth_name_label">Name</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_confirm_password_label">Confirm password</string>
+    <string name="auth_sign_in_email_button">Sign in with Email</string>
+    <string name="auth_register_email_button">Create Account</string>
+    <string name="auth_or_divider">or</string>
+    <string name="auth_forgot_password">Forgot password</string>
+    <string name="auth_reset_title">Reset password</string>
+    <string name="auth_reset_subtitle">Enter your email. If an account exists, we will send a link to reset your password.</string>
+    <string name="auth_reset_send_button">Send link</string>
+    <string name="auth_reset_sent">If the email is registered, instructions will arrive shortly. Please check your spam folder as well.</string>
+    <string name="auth_error_invalid_credentials">Incorrect email or password. If you signed up with Google, use the button below.</string>
+    <string name="auth_error_email_in_use">This email is already registered. Try signing in or continuing with Google.</string>
+    <string name="auth_error_weak_password">Password must be at least 6 characters long.</string>
+    <string name="auth_error_invalid_email">Please enter a valid email address.</string>
+    <string name="auth_error_password_mismatch">Passwords do not match.</string>
+    <string name="auth_error_empty_name">Please enter your name.</string>
+    <string name="auth_error_network">No internet connection. Check your network and try again.</string>
+    <string name="auth_error_too_many_requests">Too many attempts. Please wait a moment before trying again.</string>
+    <string name="auth_error_recent_login">For security, please sign in again before completing this action.</string>
+    <string name="auth_error_user_not_found">Account not found.</string>
+
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_message">We sent a verification link to %1$s. Open your inbox (including spam) and confirm before continuing.</string>
+    <string name="verify_email_check_button">I verified my email</string>
+    <string name="verify_email_resend_button">Resend email</string>
+    <string name="verify_email_resend_cooldown">Resend in %1$ds</string>
+    <string name="verify_email_not_yet">Your email is not verified yet. Open the link we sent and try again.</string>
+    <string name="verify_email_resent">Verification email resent.</string>
+
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_change_password_button">Change password</string>
+    <string name="account_change_password_title">Change password</string>
+    <string name="account_change_password_confirm">Save new password</string>
+    <string name="account_current_password">Current password</string>
+    <string name="account_new_password">New password</string>
+    <string name="account_show_passwords">Show passwords</string>
+    <string name="account_password_updated">Password updated successfully.</string>
+    <string name="account_error_current_password_required">Enter your current password.</string>
+    <string name="account_error_wrong_current_password">Current password is incorrect.</string>
+    <string name="account_error_same_password">New password must be different from the current one.</string>
+
+    <string name="account_delete_button">Delete account</string>
+    <string name="account_delete_title">Permanently delete account?</string>
+    <string name="account_delete_warning">This action cannot be undone. All profiles, logs, shares, and local lock settings for this account will be deleted.</string>
+    <string name="account_delete_google_reauth_note">You will be asked to confirm again with your Google account before deleting.</string>
+    <string name="account_delete_confirm_checkbox">I understand that all my data will be permanently deleted.</string>
+    <string name="account_delete_action">Delete permanently</string>
+    <string name="account_error_reauth_failed">Could not verify your identity. Please try again.</string>
+    <string name="account_error_delete_data_failed">Could not delete all cloud data. Please try again.</string>
+    <string name="account_error_delete_auth_failed">Data was cleared, but the account could not be removed. Sign in and try again.</string>
 </resources>

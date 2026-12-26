@@ -252,6 +252,10 @@ class CycleViewModel(
         }
     }
 
+    suspend fun prepareAccountDeletion(userEmail: String?): Result<Unit> {
+        return repository.deleteAllUserData(userEmail)
+    }
+
     fun selectProfile(profileKey: String) {
         _selectedProfileKey.value = profileKey
     }

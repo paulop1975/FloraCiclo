@@ -22,7 +22,7 @@
     <string name="lock_biometric_failed">Biometria não reconhecida. Tente novamente ou use o PIN.</string>
     <string name="lock_pin_backspace_cd">Apagar dígito</string>
     <string name="lock_error_invalid_pin">PIN incorreto. Tente novamente.</string>
-    <string name="lock_sign_out_link">Terminar sessão Google</string>
+    <string name="lock_sign_out_link">Terminar sessão</string>
 
     <!-- Navigation & Header -->
     <string name="nav_today">Hoje</string>
@@ -346,4 +346,60 @@
     <string name="status_tpm_deleted">Registo de TPM eliminado.</string>
     <string name="error_save_tpm">Não foi possível guardar o registo de TPM.</string>
     <string name="error_delete_tpm">Não foi possível eliminar o registo de TPM.</string>
+
+    <!-- Email/Password Auth, Verification & Account Management -->
+    <string name="auth_tab_sign_in">Entrar</string>
+    <string name="auth_tab_register">Criar conta</string>
+    <string name="auth_name_label">Nome</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Palavra-passe</string>
+    <string name="auth_confirm_password_label">Confirmar palavra-passe</string>
+    <string name="auth_sign_in_email_button">Entrar com Email</string>
+    <string name="auth_register_email_button">Criar Conta</string>
+    <string name="auth_or_divider">ou</string>
+    <string name="auth_forgot_password">Esqueci-me da palavra-passe</string>
+    <string name="auth_reset_title">Recuperar palavra-passe</string>
+    <string name="auth_reset_subtitle">Introduza o seu email. Se existir uma conta associada, enviaremos um link para redefinir a palavra-passe.</string>
+    <string name="auth_reset_send_button">Enviar link</string>
+    <string name="auth_reset_sent">Se o email estiver registado, receberá instruções em instantes. Verifique também a pasta de spam.</string>
+    <string name="auth_error_invalid_credentials">Email ou palavra-passe incorretos. Se criou conta com Google, use o botão abaixo.</string>
+    <string name="auth_error_email_in_use">Este email já está registado. Tente iniciar sessão ou continuar com Google.</string>
+    <string name="auth_error_weak_password">A palavra-passe deve ter pelo menos 6 caracteres.</string>
+    <string name="auth_error_invalid_email">Introduza um endereço de email válido.</string>
+    <string name="auth_error_password_mismatch">As palavras-passe não coincidem.</string>
+    <string name="auth_error_empty_name">Introduza o seu nome.</string>
+    <string name="auth_error_network">Sem ligação à internet. Verifique a rede e tente novamente.</string>
+    <string name="auth_error_too_many_requests">Demasiadas tentativas seguidas. Aguarde um momento antes de repetir.</string>
+    <string name="auth_error_recent_login">Por segurança, inicie sessão novamente antes de concluir esta ação.</string>
+    <string name="auth_error_user_not_found">Conta não encontrada.</string>
+
+    <string name="verify_email_title">Confirme o seu email</string>
+    <string name="verify_email_message">Enviámos uma ligação de confirmação para %1$s. Abra o seu email (incluindo spam) e confirme antes de continuar.</string>
+    <string name="verify_email_check_button">Já confirmei o email</string>
+    <string name="verify_email_resend_button">Reenviar email</string>
+    <string name="verify_email_resend_cooldown">Reenviar em %1$ds</string>
+    <string name="verify_email_not_yet">O email ainda não foi confirmado. Clique no link enviado e tente novamente.</string>
+    <string name="verify_email_resent">Email de confirmação reenviado.</string>
+
+    <string name="account_sign_out">Terminar sessão</string>
+    <string name="account_change_password_button">Alterar palavra-passe</string>
+    <string name="account_change_password_title">Alterar palavra-passe</string>
+    <string name="account_change_password_confirm">Guardar nova palavra-passe</string>
+    <string name="account_current_password">Palavra-passe atual</string>
+    <string name="account_new_password">Nova palavra-passe</string>
+    <string name="account_show_passwords">Mostrar palavras-passe</string>
+    <string name="account_password_updated">Palavra-passe atualizada com sucesso.</string>
+    <string name="account_error_current_password_required">Introduza a palavra-passe atual.</string>
+    <string name="account_error_wrong_current_password">A palavra-passe atual está incorreta.</string>
+    <string name="account_error_same_password">A nova palavra-passe deve ser diferente da atual.</string>
+
+    <string name="account_delete_button">Eliminar conta</string>
+    <string name="account_delete_title">Eliminar conta permanentemente?</string>
+    <string name="account_delete_warning">Esta ação é irreversível. Todos os perfis, registos, partilhas e configurações locais desta conta serão eliminados.</string>
+    <string name="account_delete_google_reauth_note">Será pedida nova confirmação com a sua conta Google antes de eliminar.</string>
+    <string name="account_delete_confirm_checkbox">Compreendo que todos os meus dados serão apagados para sempre.</string>
+    <string name="account_delete_action">Eliminar definitivamente</string>
+    <string name="account_error_reauth_failed">Não foi possível confirmar a sua identidade. Tente novamente.</string>
+    <string name="account_error_delete_data_failed">Não foi possível eliminar todos os dados na nuvem. Tente novamente.</string>
+    <string name="account_error_delete_auth_failed">Os dados foram limpos, mas não foi possível remover a conta. Inicie sessão e tente novamente.</string>
 </resources>

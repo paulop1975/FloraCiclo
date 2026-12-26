@@ -65,6 +65,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -98,7 +99,10 @@ import androidx.navigation.compose.rememberNavController
 import com.example.BuildConfig
 import com.example.R
 import com.example.auth.AuthScreen
+import com.example.auth.EmailVerificationScreen
 import com.example.auth.PrivacyLockScreen
+import com.example.auth.hasGoogleProvider
+import com.example.auth.hasPasswordProvider
 import com.example.auth.signOut
 import com.example.data.AppLanguage
 import com.example.data.AppPreferences
@@ -190,37 +194,68 @@ fun FloraCicloApp(
                 onDispose { auth.removeAuthStateListener(listener) }
             }
 
+            var emailVerificationTick by remember { mutableIntStateOf(0) }
             val user = currentUser
-            if (user == null) {
-                LaunchedEffect(Unit) {
-                    InviteNotificationHelper.cancelPeriodicInviteCheck(context.applicationContext)
-                }
-                AuthScreen(
-                    currentLanguage = appPreferences.language,
-                    onSelectLanguage = { lang ->
-                        scope.launch { prefsManager.setLanguage(lang) }
-                    },
-                    onAuthSuccess = { currentUser = auth.currentUser }
-                )
-            } else {
-                val uid = user.uid
-                key(uid) {
-                    AuthenticatedSessionGate(
-                        uid = uid,
-                        userDisplayName = user.displayName ?: appString(R.string.default_user_name),
-                        userEmail = user.email,
-                        appPreferences = appPreferences,
-                        openInvitesTrigger = openInvitesTrigger,
+            val needsEmailVerification = remember(user, emailVerificationTick) {
+                user != null && user.hasPasswordProvider() && !user.isEmailVerified
+            }
+
+            when {
+                user == null -> {
+                    LaunchedEffect(Unit) {
+                        InviteNotificationHelper.cancelPeriodicInviteCheck(context.applicationContext)
+                    }
+                    AuthScreen(
+                        currentLanguage = appPreferences.language,
                         onSelectLanguage = { lang ->
                             scope.launch { prefsManager.setLanguage(lang) }
                         },
-                        onSelectThemeMode = { mode ->
-                            scope.launch { prefsManager.setThemeMode(mode) }
-                        },
-                        onMarkNotificationPromptShown = {
-                            scope.launch { prefsManager.markNotificationPromptShown() }
+                        onAuthSuccess = {
+                            currentUser = auth.currentUser
+                            emailVerificationTick += 1
                         }
                     )
+                }
+
+                needsEmailVerification -> {
+                    val credentialManager = remember(context) { CredentialManager.create(context) }
+                    EmailVerificationScreen(
+                        email = user.email.orEmpty(),
+                        languageTag = appPreferences.language.tag,
+                        onVerified = {
+                            currentUser = auth.currentUser
+                            emailVerificationTick += 1
+                        },
+                        onSignOut = { signOut(credentialManager, scope) }
+                    )
+                }
+
+                else -> {
+                    val uid = user.uid
+                    key(uid) {
+                        AuthenticatedSessionGate(
+                            uid = uid,
+                            userDisplayName = user.displayName ?: appString(R.string.default_user_name),
+                            userEmail = user.email,
+                            hasPasswordProvider = user.hasPasswordProvider(),
+                            hasGoogleProvider = user.hasGoogleProvider(),
+                            appPreferences = appPreferences,
+                            openInvitesTrigger = openInvitesTrigger,
+                            onSelectLanguage = { lang ->
+                                scope.launch { prefsManager.setLanguage(lang) }
+                            },
+                            onSelectThemeMode = { mode ->
+                                scope.launch { prefsManager.setThemeMode(mode) }
+                            },
+                            onMarkNotificationPromptShown = {
+                                scope.launch { prefsManager.markNotificationPromptShown() }
+                            },
+                            onAccountDeleted = {
+                                currentUser = null
+                                emailVerificationTick += 1
+                            }
+                        )
+                    }
                 }
             }
 
@@ -239,11 +274,14 @@ private fun AuthenticatedSessionGate(
     uid: String,
     userDisplayName: String,
     userEmail: String?,
+    hasPasswordProvider: Boolean,
+    hasGoogleProvider: Boolean,
     appPreferences: AppPreferences,
     openInvitesTrigger: Int,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
-    onMarkNotificationPromptShown: () -> Unit
+    onMarkNotificationPromptShown: () -> Unit,
+    onAccountDeleted: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -308,6 +346,8 @@ private fun AuthenticatedSessionGate(
             uid = uid,
             userDisplayName = userDisplayName,
             userEmail = userEmail,
+            hasPasswordProvider = hasPasswordProvider,
+            hasGoogleProvider = hasGoogleProvider,
             lockConfig = lockConfig,
             lockManager = lockManager,
             appPreferences = appPreferences,
@@ -316,7 +356,8 @@ private fun AuthenticatedSessionGate(
             onSelectThemeMode = onSelectThemeMode,
             onMarkNotificationPromptShown = onMarkNotificationPromptShown,
             onLockNow = { isSessionUnlocked = false },
-            onSignOut = { signOut(credentialManager, scope) }
+            onSignOut = { signOut(credentialManager, scope) },
+            onAccountDeleted = onAccountDeleted
         )
     }
 }
@@ -326,6 +367,8 @@ private fun AuthenticatedMainContent(
     uid: String,
     userDisplayName: String,
     userEmail: String?,
+    hasPasswordProvider: Boolean,
+    hasGoogleProvider: Boolean,
     lockConfig: PrivacyLockConfig,
     lockManager: PrivacyLockManager,
     appPreferences: AppPreferences,
@@ -334,7 +377,8 @@ private fun AuthenticatedMainContent(
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onMarkNotificationPromptShown: () -> Unit,
     onLockNow: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onAccountDeleted: () -> Unit
 ) {
     val context = LocalContext.current
     val resources = LocalAppResources.current
@@ -762,13 +806,24 @@ private fun AuthenticatedMainContent(
                                 uid = uid,
                                 userDisplayName = userDisplayName,
                                 userEmail = userEmail,
+                                hasPasswordProvider = hasPasswordProvider,
+                                hasGoogleProvider = hasGoogleProvider,
                                 lockConfig = lockConfig,
                                 lockManager = lockManager,
                                 appPreferences = appPreferences,
                                 onSelectLanguage = onSelectLanguage,
                                 onSelectThemeMode = onSelectThemeMode,
                                 onLockNow = onLockNow,
-                                onSignOut = onSignOut
+                                onSignOut = onSignOut,
+                                onDeleteCloudAndLocalData = {
+                                    val result = viewModel.prepareAccountDeletion(userEmail)
+                                    if (result.isSuccess) {
+                                        lockManager.clearForUser(uid)
+                                        InviteNotificationHelper.cancelPeriodicInviteCheck(context.applicationContext)
+                                    }
+                                    result
+                                },
+                                onAccountDeleted = onAccountDeleted
                             )
                         }
                     }

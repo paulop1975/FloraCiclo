@@ -109,6 +109,18 @@ class PrivacyLockManager(private val context: Context) {
         }
     }
 
+    suspend fun clearForUser(uid: String) {
+        context.privacyDataStore.edit { prefs ->
+            prefs.remove(lockEnabledKey(uid))
+            prefs.remove(biometricEnabledKey(uid))
+            prefs.remove(pinHashKey(uid))
+            prefs.remove(pinSaltKey(uid))
+            prefs.remove(legacyUsernameKey(uid))
+            prefs.remove(legacyPasswordHashKey(uid))
+            prefs.remove(legacyPasswordSaltKey(uid))
+        }
+    }
+
     private fun preferredAlgorithm(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             "PBKDF2WithHmacSHA256"
