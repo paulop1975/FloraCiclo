@@ -85,7 +85,6 @@ import androidx.core.graphics.toColorInt
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -400,15 +399,14 @@ private fun AuthenticatedMainContent(
         }
         return
     }
+    val databaseId = remember(context) {
+        context.applicationContext.getString(R.string.firestore_database_id)
+    }
     val viewModel: CycleViewModel = viewModel(
         viewModelStoreOwner = sessionOwner,
         key = "${uid}_${userEmail.orEmpty()}",
         factory = viewModelFactory {
             initializer {
-                val app = checkNotNull(this[APPLICATION_KEY]) {
-                    "APPLICATION_KEY missing from CreationExtras"
-                }
-                val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 CycleViewModel(
                     repository = CycleRepository(db),
