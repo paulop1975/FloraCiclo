@@ -587,7 +587,7 @@ class CycleViewModel(
 
     private companion object {
         const val TAG = "CycleVM"
-        const val STOP_TIMEOUT_MILLIS = 5000L
+        const val STOP_TIMEOUT_MILLIS = 0L
     }
 }
 

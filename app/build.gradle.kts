@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.floracycle.vqxpmk"
     minSdk = 24
     targetSdk = 36
-    versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 26
-    versionName = (project.findProperty("appVersionName") as String?) ?: "1.5.1"
+    versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 27
+    versionName = (project.findProperty("appVersionName") as String?) ?: "1.5.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

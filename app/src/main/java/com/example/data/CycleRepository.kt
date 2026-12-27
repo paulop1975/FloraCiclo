@@ -19,6 +19,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.tasks.await
 import java.security.MessageDigest
 
@@ -116,18 +118,51 @@ class CycleRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.name.lowercase() }
                 }
+                .retryWhen { error, attempt ->
+                    shouldRetryPermissionDenied(error, attempt, userId)
+                }
                 .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
+                    val firestoreError = error.findFirestoreException()
                     if (firestoreError == null && error is CancellationException) throw error
+                    if (auth.currentUser?.uid != userId) {
+                        emit(emptyList())
+                        return@catch
+                    }
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
+                    if (exceptionToLog != null) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
                 }
         )
+    }
+
+    private fun Throwable.findFirestoreException(): FirebaseFirestoreException? =
+        generateSequence(this) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+
+    private suspend fun shouldRetryPermissionDenied(
+        error: Throwable,
+        attempt: Long,
+        expectedUid: String
+    ): Boolean {
+        val firestoreError = error.findFirestoreException() ?: return false
+        if (firestoreError.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) return false
+        if (attempt >= 1L) return false
+        val currentUser = auth.currentUser ?: return false
+        if (currentUser.uid != expectedUid) return false
+        // Right after switching accounts, Firestore may briefly evaluate rules with
+        // the previous session token before the new token finishes propagating.
+        try {
+            currentUser.getIdToken(true).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Proceed with delayed retry anyway
+        }
+        delay(350L)
+        return auth.currentUser?.uid == expectedUid
     }
 
     fun observeOutgoingShares(ownerUid: String): Flow<List<ProfileShare>> = flow {
@@ -428,13 +463,18 @@ class CycleRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedByDescending { it.startDateEpochDay }
                 }
+                .retryWhen { error, attempt ->
+                    shouldRetryPermissionDenied(error, attempt, uid)
+                }
                 .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
+                    val firestoreError = error.findFirestoreException()
                     if (firestoreError == null && error is CancellationException) throw error
+                    if (auth.currentUser?.uid != uid) {
+                        emit(emptyList())
+                        return@catch
+                    }
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -540,13 +580,18 @@ class CycleRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedByDescending { it.startDateEpochDay }
                 }
+                .retryWhen { error, attempt ->
+                    shouldRetryPermissionDenied(error, attempt, uid)
+                }
                 .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
+                    val firestoreError = error.findFirestoreException()
                     if (firestoreError == null && error is CancellationException) throw error
+                    if (auth.currentUser?.uid != uid) {
+                        emit(emptyList())
+                        return@catch
+                    }
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error

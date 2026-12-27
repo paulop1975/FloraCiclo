@@ -86,6 +86,8 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -382,7 +384,24 @@ private fun AuthenticatedMainContent(
 ) {
     val context = LocalContext.current
     val resources = LocalAppResources.current
+    var isSigningOut by remember(uid) { mutableStateOf(false) }
+    val sessionOwner = remember(uid, userEmail) { SessionViewModelStoreOwner() }
+    DisposableEffect(sessionOwner) {
+        onDispose { sessionOwner.clear() }
+    }
+    if (isSigningOut) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
+        return
+    }
     val viewModel: CycleViewModel = viewModel(
+        viewModelStoreOwner = sessionOwner,
         key = "${uid}_${userEmail.orEmpty()}",
         factory = viewModelFactory {
             initializer {
@@ -400,6 +419,14 @@ private fun AuthenticatedMainContent(
             }
         }
     )
+
+    val handleSignOut: () -> Unit = {
+        // Detach all session listeners immediately and prevent recomposition from
+        // recreating CycleViewModel while CredentialManager clears state before auth.signOut().
+        isSigningOut = true
+        sessionOwner.clear()
+        onSignOut()
+    }
 
     LaunchedEffect(uid) {
         viewModel.ensureAccountInitialized()
@@ -814,7 +841,7 @@ private fun AuthenticatedMainContent(
                                 onSelectLanguage = onSelectLanguage,
                                 onSelectThemeMode = onSelectThemeMode,
                                 onLockNow = onLockNow,
-                                onSignOut = onSignOut,
+                                onSignOut = handleSignOut,
                                 onDeleteCloudAndLocalData = {
                                     val result = viewModel.prepareAccountDeletion(userEmail)
                                     if (result.isSuccess) {
@@ -1087,3 +1114,12 @@ private fun FloraTopHeader(
         }
     }
 }
+
+private class SessionViewModelStoreOwner : ViewModelStoreOwner {
+    override val viewModelStore: ViewModelStore = ViewModelStore()
+
+    fun clear() {
+        viewModelStore.clear()
+    }
+}
+
