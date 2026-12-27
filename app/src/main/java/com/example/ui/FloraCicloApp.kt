@@ -587,12 +587,15 @@ private fun AuthenticatedMainContent(
                 },
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
+                    val showProfileControls =
+                        currentRoute != ROUTE_PROFILES && currentRoute != ROUTE_SETTINGS
                     FloraTopHeader(
                         profiles = (managedProfilesState as? UiState.Success)?.data ?: emptyList(),
                         selectedProfile = selectedManagedProfile,
                         currentLanguage = appPreferences.language,
                         isLockEnabled = lockConfig.isLockEnabled,
                         includeStartInset = !useNavRail,
+                        showProfileControls = showProfileControls,
                         onSelectProfile = { viewModel.selectProfile(it.stableKey) },
                         onShareActiveProfileClick = {
                             selectedManagedProfile?.takeIf { it.ownedByCurrentUser }?.let { managed ->
@@ -970,6 +973,7 @@ private fun FloraTopHeader(
     currentLanguage: AppLanguage,
     isLockEnabled: Boolean,
     includeStartInset: Boolean,
+    showProfileControls: Boolean,
     onSelectProfile: (ManagedProfile) -> Unit,
     onShareActiveProfileClick: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -1000,7 +1004,7 @@ private fun FloraTopHeader(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (selectedProfile?.ownedByCurrentUser == true) {
+                if (showProfileControls && selectedProfile?.ownedByCurrentUser == true) {
                     IconButton(
                         onClick = onShareActiveProfileClick,
                         modifier = Modifier
@@ -1035,7 +1039,7 @@ private fun FloraTopHeader(
             }
         }
 
-        if (profiles.isNotEmpty()) {
+        if (showProfileControls && profiles.isNotEmpty()) {
             val profileRowState = rememberLazyListState()
             LaunchedEffect(selectedProfile?.stableKey, profiles) {
                 val activeIdx = profiles.indexOfFirst { it.stableKey == selectedProfile?.stableKey }
