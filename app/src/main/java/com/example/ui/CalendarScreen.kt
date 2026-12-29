@@ -1,9 +1,20 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +45,7 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,11 +56,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +89,7 @@ import com.example.ui.theme.LocalFloraPhaseColors
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(
+    profilesState: UiState<List<ManagedProfile>>,
     selectedManagedProfile: ManagedProfile?,
     cyclesState: UiState<List<CycleEntry>>,
     tpmEntriesState: UiState<List<TpmEntry>>,
@@ -78,6 +101,8 @@ fun CalendarScreen(
     onNextMonth: () -> Unit,
     onJumpToToday: () -> Unit,
     onCreateProfileClick: () -> Unit,
+    onSwipeNextProfile: () -> Unit,
+    onSwipePreviousProfile: () -> Unit,
     onLogPeriodForDay: (Long) -> Unit,
     onEndPeriodForDay: (CycleEntry, Long) -> Unit,
     onEditCycleEntry: (CycleEntry) -> Unit,
@@ -85,10 +110,161 @@ fun CalendarScreen(
     onEndTpmForDay: (TpmEntry, Long) -> Unit,
     onEditTpmEntry: (TpmEntry) -> Unit
 ) {
-    if (selectedManagedProfile == null) {
-        EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
-        return
+    val profiles = (profilesState as? UiState.Success)?.data ?: emptyList()
+    val canSwipeProfiles = profiles.size > 1 && selectedManagedProfile != null
+    val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val maxVisualDragPx = with(LocalDensity.current) { 96.dp.toPx() }
+
+    var rawDragOffsetPx by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    var swipeDirectionHint by remember { mutableIntStateOf(0) }
+
+    val latestNext by rememberUpdatedState(onSwipeNextProfile)
+    val latestPrev by rememberUpdatedState(onSwipePreviousProfile)
+
+    LaunchedEffect(selectedManagedProfile?.stableKey) {
+        swipeDirectionHint = 0
     }
+
+    val animatedDragOffsetPx by animateFloatAsState(
+        targetValue = if (isDragging) rawDragOffsetPx else 0f,
+        animationSpec = spring(stiffness = 600f),
+        label = "calendar_swipe_offset"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("calendar_profile_pager")
+            .then(
+                if (canSwipeProfiles) {
+                    Modifier.pointerInput(canSwipeProfiles, swipeThresholdPx) {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                isDragging = true
+                                rawDragOffsetPx = 0f
+                            },
+                            onHorizontalDrag = { _, dragAmount ->
+                                rawDragOffsetPx = (rawDragOffsetPx + dragAmount)
+                                    .coerceIn(-maxVisualDragPx, maxVisualDragPx)
+                            },
+                            onDragCancel = {
+                                isDragging = false
+                                rawDragOffsetPx = 0f
+                            },
+                            onDragEnd = {
+                                val delta = rawDragOffsetPx
+                                isDragging = false
+                                rawDragOffsetPx = 0f
+                                when {
+                                    delta <= -swipeThresholdPx -> {
+                                        swipeDirectionHint = 1
+                                        latestNext()
+                                    }
+                                    delta >= swipeThresholdPx -> {
+                                        swipeDirectionHint = -1
+                                        latestPrev()
+                                    }
+                                }
+                            }
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        when (profilesState) {
+            UiState.Loading -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            is UiState.Error -> {
+                ErrorBanner(message = profilesState.message)
+            }
+            is UiState.Success -> {
+                if (selectedManagedProfile == null) {
+                    EmptyProfilesState(onCreateProfileClick = onCreateProfileClick)
+                } else {
+                    AnimatedContent(
+                        targetState = selectedManagedProfile.stableKey,
+                        transitionSpec = {
+                            val initialIdx = profiles.indexOfFirst { it.stableKey == initialState }
+                            val targetIdx = profiles.indexOfFirst { it.stableKey == targetState }
+                            val direction = when {
+                                swipeDirectionHint != 0 -> swipeDirectionHint
+                                initialIdx >= 0 && targetIdx >= 0 && targetIdx != initialIdx -> {
+                                    if (targetIdx > initialIdx) 1 else -1
+                                }
+                                else -> 1
+                            }
+                            (slideInHorizontally(animationSpec = tween(220)) { width -> direction * (width / 3) } +
+                                fadeIn(animationSpec = tween(200)))
+                                .togetherWith(
+                                    slideOutHorizontally(animationSpec = tween(220)) { width -> -direction * (width / 3) } +
+                                        fadeOut(animationSpec = tween(160))
+                                )
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationX = animatedDragOffsetPx * 0.45f
+                            },
+                        label = "calendar_profile_transition"
+                    ) { pageKey ->
+                        val pageIndex = profiles.indexOfFirst { it.stableKey == pageKey }.coerceAtLeast(0)
+                        val pageProfile = profiles.getOrNull(pageIndex) ?: selectedManagedProfile
+                        CalendarContent(
+                            selectedManagedProfile = pageProfile,
+                            profileCount = profiles.size,
+                            activeProfileIndex = pageIndex,
+                            cyclesState = cyclesState,
+                            tpmEntriesState = tpmEntriesState,
+                            currentMonth = currentMonth,
+                            selectedDayEpochDay = selectedDayEpochDay,
+                            currentLanguage = currentLanguage,
+                            onSelectDay = onSelectDay,
+                            onPreviousMonth = onPreviousMonth,
+                            onNextMonth = onNextMonth,
+                            onJumpToToday = onJumpToToday,
+                            onLogPeriodForDay = onLogPeriodForDay,
+                            onEndPeriodForDay = onEndPeriodForDay,
+                            onEditCycleEntry = onEditCycleEntry,
+                            onLogTpmForDay = onLogTpmForDay,
+                            onEndTpmForDay = onEndTpmForDay,
+                            onEditTpmEntry = onEditTpmEntry
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarContent(
+    selectedManagedProfile: ManagedProfile,
+    profileCount: Int,
+    activeProfileIndex: Int,
+    cyclesState: UiState<List<CycleEntry>>,
+    tpmEntriesState: UiState<List<TpmEntry>>,
+    currentMonth: Pair<Int, Int>,
+    selectedDayEpochDay: Long,
+    currentLanguage: AppLanguage,
+    onSelectDay: (Long) -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onJumpToToday: () -> Unit,
+    onLogPeriodForDay: (Long) -> Unit,
+    onEndPeriodForDay: (CycleEntry, Long) -> Unit,
+    onEditCycleEntry: (CycleEntry) -> Unit,
+    onLogTpmForDay: (Long) -> Unit,
+    onEndTpmForDay: (TpmEntry, Long) -> Unit,
+    onEditTpmEntry: (TpmEntry) -> Unit
+) {
     val selectedProfile = selectedManagedProfile.profile
     val canEdit = selectedManagedProfile.canEditCycles
 
@@ -129,13 +305,48 @@ fun CalendarScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    if (profileCount > 1) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .padding(bottom = 10.dp)
+                                .testTag("calendar_profile_dots")
+                        ) {
+                            repeat(profileCount) { index ->
+                                val isActive = index == activeProfileIndex
+                                val dotWidth by animateDpAsState(
+                                    targetValue = if (isActive) 18.dp else 6.dp,
+                                    animationSpec = spring(stiffness = 500f),
+                                    label = "calendar_profile_dot_width"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(dotWidth)
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isActive) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            }
+                                        )
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -245,6 +456,7 @@ fun CalendarScreen(
                         }
                     }
                 }
+            }
             }
 
             item {

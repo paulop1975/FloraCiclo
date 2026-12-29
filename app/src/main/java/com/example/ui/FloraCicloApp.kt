@@ -726,6 +726,7 @@ private fun AuthenticatedMainContent(
 
                         composable(ROUTE_CALENDAR) {
                             CalendarScreen(
+                                profilesState = managedProfilesState,
                                 selectedManagedProfile = selectedManagedProfile,
                                 cyclesState = cyclesState,
                                 tpmEntriesState = tpmEntriesState,
@@ -740,6 +741,8 @@ private fun AuthenticatedMainContent(
                                     editingProfile = null
                                     showProfileEditor = true
                                 },
+                                onSwipeNextProfile = { viewModel.selectAdjacentProfile(1) },
+                                onSwipePreviousProfile = { viewModel.selectAdjacentProfile(-1) },
                                 onLogPeriodForDay = { epochDay ->
                                     editingCycle = null
                                     isClosingCycle = false
